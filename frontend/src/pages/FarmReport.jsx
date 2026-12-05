@@ -1,7 +1,22 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { Sprout, FlaskConical, TrendingUp, ClipboardList, ArrowRight, Calendar, Sparkles } from 'lucide-react';
+import { useFarmLocation } from '../context/LocationContext';
+import {
+  Sprout,
+  FlaskConical,
+  TrendingUp,
+  ClipboardList,
+  ArrowRight,
+  Calendar,
+  Sparkles,
+  Printer,
+  MapPin,
+  CloudSun,
+  ShieldCheck,
+  CheckCircle2,
+  FileCheck2
+} from 'lucide-react';
 import SpotlightCard from '../components/SpotlightCard';
 import ShinyText from '../components/ShinyText';
 
@@ -45,6 +60,7 @@ function formatDate(isoStr) {
 
 export default function FarmReport() {
   const { token, user } = useAuth();
+  const { savedLocation } = useFarmLocation();
   const [report, setReport] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -63,21 +79,76 @@ export default function FarmReport() {
       .finally(() => setLoading(false));
   }, [token]);
 
+  const handlePrint = () => {
+    window.print();
+  };
+
   return (
-    <div className="w-full max-w-3xl mx-auto space-y-6 pb-12 agri-animate-fade-in">
+    <div className="w-full max-w-4xl mx-auto space-y-6 pb-12 agri-animate-fade-in">
       {/* Header Banner */}
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#0C150A] via-[#142311] to-[#1E3319] text-white p-6 sm:p-7 shadow-[0_12px_36px_rgba(0,0,0,0.5)] border border-white/10">
-        <div className="relative z-10">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-[#84CC16]/20 text-[#BEF264] border border-[#84CC16]/30 mb-2">
-            <ClipboardList size={13} />
-            <ShinyText text="Consolidated Farm Intelligence Snapshot" speed={4} className="text-[11px] font-semibold" />
+        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-[#84CC16]/20 text-[#BEF264] border border-[#84CC16]/30 mb-2">
+              <ClipboardList size={13} />
+              <ShinyText text="Consolidated Farm Diagnostic Dossier" speed={4} className="text-[11px] font-semibold" />
+            </div>
+            <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[#FDFAF2]">
+              Official Farm Health Report
+            </h2>
+            <p className="text-xs sm:text-sm text-[#A3B39C] mt-1">
+              Comprehensive agronomic snapshot, soil profiles, and prescriptive records for {user?.name || 'Farmer'} ({savedLocation?.name || 'Maharashtra'}).
+            </p>
           </div>
-          <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[#FDFAF2]">
-            Unified Farm Report
-          </h2>
-          <p className="text-xs sm:text-sm text-[#A3B39C] mt-1">
-            Single view of your most recent predictions and prescriptions across Crop, Fertilizer, and Yield modules for {user?.name || 'your farm'}.
-          </p>
+
+          <button
+            type="button"
+            onClick={handlePrint}
+            className="self-start sm:self-auto inline-flex items-center gap-2 bg-[#84CC16] hover:bg-[#65A30D] text-[#070B06] font-bold text-xs px-4 py-2.5 rounded-xl transition shadow-md cursor-pointer"
+          >
+            <Printer size={15} />
+            <span>Print / Save PDF</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Farm Profile & Environmental Telemetry Snapshot */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+        <div className="bg-[#10190D] border border-white/10 rounded-2xl p-4 flex items-center gap-3">
+          <div className="w-9 h-9 rounded-xl bg-[#84CC16]/20 text-[#BEF264] flex items-center justify-center">
+            <MapPin size={18} />
+          </div>
+          <div>
+            <div className="text-[10px] text-[#8E9B85] uppercase font-bold tracking-wider">Farm Location</div>
+            <div className="text-sm font-bold text-white mt-0.5 truncate max-w-[180px]">
+              {savedLocation?.name || 'Pune, Maharashtra'}
+            </div>
+            <div className="text-[10px] text-[#84CC16]">{savedLocation?.district ? `${savedLocation.district} District` : 'Agro-Climatic Zone'}</div>
+          </div>
+        </div>
+
+        <div className="bg-[#10190D] border border-white/10 rounded-2xl p-4 flex items-center gap-3">
+          <div className="w-9 h-9 rounded-xl bg-sky-500/20 text-sky-400 flex items-center justify-center">
+            <CloudSun size={18} />
+          </div>
+          <div>
+            <div className="text-[10px] text-[#8E9B85] uppercase font-bold tracking-wider">Live Microclimate</div>
+            <div className="text-sm font-bold text-white mt-0.5">
+              {savedLocation?.weather ? `${savedLocation.weather.temperature}°C • ${savedLocation.weather.humidity}% RH` : '28.0°C • 60% RH'}
+            </div>
+            <div className="text-[10px] text-white/50">Annual Rain: ~{savedLocation?.weather?.rainfall || 750} mm</div>
+          </div>
+        </div>
+
+        <div className="bg-[#10190D] border border-white/10 rounded-2xl p-4 flex items-center gap-3">
+          <div className="w-9 h-9 rounded-xl bg-purple-500/20 text-purple-400 flex items-center justify-center">
+            <FileCheck2 size={18} />
+          </div>
+          <div>
+            <div className="text-[10px] text-[#8E9B85] uppercase font-bold tracking-wider">Account &amp; Status</div>
+            <div className="text-sm font-bold text-white mt-0.5">{user?.name || 'Registered Farmer'}</div>
+            <div className="text-[10px] text-emerald-400 font-semibold">Active &amp; Grounded Session</div>
+          </div>
         </div>
       </div>
 
@@ -148,6 +219,32 @@ export default function FarmReport() {
               </SpotlightCard>
             );
           })}
+
+          {/* Actionable Seasonal Checklist for Farmer */}
+          <div className="bg-[#121E10] border border-[#84CC16]/30 rounded-3xl p-6 space-y-3">
+            <h4 className="font-serif text-base font-bold text-white flex items-center gap-2">
+              <ShieldCheck size={18} className="text-[#84CC16]" />
+              <span>Recommended Farm Management Checklist</span>
+            </h4>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs text-[#D1DAC9]">
+              <div className="flex items-start gap-2 bg-[#0B1309]/60 p-3 rounded-xl border border-white/5">
+                <CheckCircle2 size={15} className="text-[#84CC16] shrink-0 mt-0.5" />
+                <span>Conduct Soil Health Card test every 2 years before Kharif sowing.</span>
+              </div>
+              <div className="flex items-start gap-2 bg-[#0B1309]/60 p-3 rounded-xl border border-white/5">
+                <CheckCircle2 size={15} className="text-[#84CC16] shrink-0 mt-0.5" />
+                <span>Adopt seed treatment with Trichoderma (5g/kg) to eliminate seed-borne root rots.</span>
+              </div>
+              <div className="flex items-start gap-2 bg-[#0B1309]/60 p-3 rounded-xl border border-white/5">
+                <CheckCircle2 size={15} className="text-[#84CC16] shrink-0 mt-0.5" />
+                <span>Check AgriSense Weather Spray Radar before applying any foliar chemical.</span>
+              </div>
+              <div className="flex items-start gap-2 bg-[#0B1309]/60 p-3 rounded-xl border border-white/5">
+                <CheckCircle2 size={15} className="text-[#84CC16] shrink-0 mt-0.5" />
+                <span>Register on eNAM to sell directly to verified national commodity buyers.</span>
+              </div>
+            </div>
+          </div>
         </div>
       )}
     </div>

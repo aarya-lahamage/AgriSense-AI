@@ -18,7 +18,14 @@ import {
   ChevronRight,
   ArrowRight,
   MapPin,
-  Sparkles
+  Sparkles,
+  ShieldAlert,
+  Scale,
+  Clock,
+  Cpu,
+  Droplets,
+  Layers,
+  Lightbulb
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useFarmLocation } from '../context/LocationContext';
@@ -35,6 +42,7 @@ export default function Dashboard() {
   const [weatherData, setWeatherData] = useState(null);
   const [mandiHighlights, setMandiHighlights] = useState([]);
   const [totalExpenses, setTotalExpenses] = useState(null);
+  const [dailyTip, setDailyTip] = useState(null);
   const [loadingWeather, setLoadingWeather] = useState(true);
 
   // Time-aware greeting
@@ -78,7 +86,15 @@ export default function Dashboard() {
       })
       .catch(() => {});
 
-    // 3. Fetch user's recorded expenses if logged in
+    // 3. Fetch daily agronomic wisdom
+    fetch(`${API_BASE}/farming-tips/daily`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.tip) setDailyTip(data.tip);
+      })
+      .catch(() => {});
+
+    // 4. Fetch user's recorded expenses if logged in
     if (token) {
       fetch(`${API_BASE}/expenses`, {
         headers: { Authorization: `Bearer ${token}` },
@@ -160,15 +176,61 @@ export default function Dashboard() {
             </Link>
 
             <Link
+              to="/crop-compare"
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-white/10 hover:bg-white/15 text-white text-xs sm:text-sm font-semibold transition border border-white/20 backdrop-blur-sm"
+            >
+              <Scale size={16} className="text-[#BEF264]" />
+              <span>Compare 2–4 Crops</span>
+            </Link>
+
+            <Link
               to="/soil-card-ocr"
               className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-white/10 hover:bg-white/15 text-white text-xs sm:text-sm font-semibold transition border border-white/20 backdrop-blur-sm"
             >
               <FileSearch size={16} className="text-[#38BDF8]" />
-              <span>Scan Soil Health Card</span>
+              <span>Scan Soil Card</span>
             </Link>
           </div>
         </div>
       </div>
+
+      {/* ── 2.5 TIP OF THE DAY / CONTEXTUAL AGRONOMIC WISDOM ──────────────── */}
+      {dailyTip && (
+        <SpotlightCard
+          spotlightColor="rgba(132, 204, 22, 0.2)"
+          borderColor="rgba(132, 204, 22, 0.4)"
+          className="p-5 bg-gradient-to-r from-[#121E10] via-[#172714] to-[#121E10] border border-[#84CC16]/30 shadow-md"
+        >
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-2xl bg-[#84CC16]/20 border border-[#84CC16]/40 flex items-center justify-center text-[#BEF264] shrink-0 text-xl shadow-[0_0_15px_rgba(132,204,22,0.25)]">
+                {dailyTip.icon || '💡'}
+              </div>
+              <div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-[#84CC16]/20 text-[#BEF264] border border-[#84CC16]/30">
+                    Daily Agronomy Wisdom • {dailyTip.category}
+                  </span>
+                  <span className="text-xs text-[#8E9B85]">Source: {dailyTip.source}</span>
+                </div>
+                <h3 className="font-serif text-base font-bold text-white mt-1">
+                  {dailyTip.title}
+                </h3>
+                <p className="text-xs text-white/75 mt-1 leading-relaxed max-w-3xl">
+                  {dailyTip.tip}
+                </p>
+              </div>
+            </div>
+            <Link
+              to="/ai-assistant"
+              className="inline-flex items-center gap-1.5 text-xs text-[#BEF264] hover:underline font-semibold shrink-0 self-end sm:self-auto"
+            >
+              <span>Ask AI more</span>
+              <ChevronRight size={14} />
+            </Link>
+          </div>
+        </SpotlightCard>
+      )}
 
       {/* ── 3. LIVE FARM RADAR: WEATHER & APMC MARKET RATES ───────────────── */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -353,17 +415,17 @@ export default function Dashboard() {
         </div>
       )}
 
-      {/* ── 5. ALL 12 REAL OPERATIONAL AGRI-ENGINES ───────────────────────── */}
+      {/* ── 5. ALL 18 OPERATIONAL AGRI-ENGINES ───────────────────────────── */}
       <div>
         <div className="flex items-center justify-between mb-4">
           <div>
             <h3 className="text-xs font-bold text-[#84CC16] uppercase tracking-wider">
               Agronomic Decision &amp; Management Engines
             </h3>
-            <p className="text-xs text-white/50">Complete suite of 12 tools for farmers across Maharashtra</p>
+            <p className="text-xs text-white/50">Complete suite of 18 intelligent decision engines for farmers across Maharashtra</p>
           </div>
           <span className="text-xs font-semibold text-[#BEF264] bg-[#84CC16]/20 border border-[#84CC16]/30 px-3 py-1 rounded-full">
-            12 Engines Ready
+            18 Engines Ready
           </span>
         </div>
 
@@ -376,6 +438,30 @@ export default function Dashboard() {
               path: '/crop-recommendation',
               color: 'text-[#84CC16]',
               badge: 'Popular',
+            },
+            {
+              icon: Scale,
+              title: 'Crop Compare',
+              desc: 'Side-by-side multi-crop benchmarking',
+              path: '/crop-compare',
+              color: 'text-[#BEF264]',
+              badge: 'Compare',
+            },
+            {
+              icon: Clock,
+              title: 'Growth Tracker',
+              desc: 'Milestones & harvest countdown',
+              path: '/growth-tracker',
+              color: 'text-[#F59E0B]',
+              badge: 'Lifecycle',
+            },
+            {
+              icon: ShieldAlert,
+              title: 'Pest Risk Radar',
+              desc: '12-month phenology & climate alerts',
+              path: '/pest-radar',
+              color: 'text-[#EF4444]',
+              badge: 'Bio-Radar',
             },
             {
               icon: ScanLine,
@@ -392,6 +478,22 @@ export default function Dashboard() {
               path: '/weather-advisory',
               color: 'text-[#F59E0B]',
               badge: 'Live',
+            },
+            {
+              icon: Droplets,
+              title: 'Smart Irrigation',
+              desc: 'FAO-56 ET0 water schedule & pump timer',
+              path: '/irrigation-planner',
+              color: 'text-[#06B6D4]',
+              badge: 'FAO-56',
+            },
+            {
+              icon: Layers,
+              title: 'Crop Rotation',
+              desc: '3-season succession & companion LER',
+              path: '/crop-rotation',
+              color: 'text-[#10B981]',
+              badge: 'Soil Health',
             },
             {
               icon: Store,
@@ -421,6 +523,15 @@ export default function Dashboard() {
               desc: 'Auto-scan lab health cards (SHC)',
               path: '/soil-card-ocr',
               color: 'text-[#38BDF8]',
+              badge: 'OCR',
+            },
+            {
+              icon: Cpu,
+              title: 'Adaptive AI',
+              desc: 'Adaption platform continuous feedback KB',
+              path: '/adaptive-intelligence',
+              color: 'text-[#A855F7]',
+              badge: 'Adaption',
             },
             {
               icon: IndianRupee,

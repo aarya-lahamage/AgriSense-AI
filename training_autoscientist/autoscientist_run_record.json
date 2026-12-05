@@ -1,0 +1,10 @@
+{
+  "status": "AWAITING_API_KEY",
+  "message": "Dataset prepared in official AutoScientist prompt/completion format. Awaiting ADAPTION_API_KEY to trigger live training run.",
+  "dataset_path": "D:\\2nd_year\\sem_3\\AgriSense-AI\\training_autoscientist\\agrisense_autoscientist_train.jsonl",
+  "eval_path": "D:\\2nd_year\\sem_3\\AgriSense-AI\\training_autoscientist\\agrisense_autoscientist_eval.jsonl",
+  "samples_train": 1207,
+  "samples_eval": 213,
+  "task": "Maharashtra Precision Agronomy & Fertilizer Prescription",
+  "timestamp": "2026-11-03T12:31:34Z"
+}

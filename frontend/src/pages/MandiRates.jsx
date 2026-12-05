@@ -1,6 +1,21 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Store, Volume2, VolumeX, RefreshCw, Search, TrendingUp, TrendingDown, CheckCircle2 } from 'lucide-react';
+import {
+  Store,
+  Volume2,
+  VolumeX,
+  RefreshCw,
+  Search,
+  TrendingUp,
+  TrendingDown,
+  CheckCircle2,
+  Truck,
+  ArrowRight,
+  Sparkles,
+  Trophy,
+  Navigation
+} from 'lucide-react';
 import { speakText, stopSpeech, isSpeaking } from '../utils/speech';
+import { useFarmLocation } from '../context/LocationContext';
 import SpotlightCard from '../components/SpotlightCard';
 import AnimatedCounter from '../components/AnimatedCounter';
 import ShinyText from '../components/ShinyText';
@@ -22,12 +37,47 @@ const CROP_TABS = [
 ];
 
 export default function MandiRates() {
+  const { savedLocation } = useFarmLocation();
   const [data, setData] = useState([]);
   const [updatedAt, setUpdatedAt] = useState('');
   const [selectedCrop, setSelectedCrop] = useState('');
   const [searchDistrict, setSearchDistrict] = useState('');
   const [loading, setLoading] = useState(true);
   const [speakingId, setSpeakingId] = useState(null);
+
+  // Smart Mandi Arbitrage State
+  const [arbitrageCrop, setArbitrageCrop] = useState('soybean');
+  const [arbitrageQty, setArbitrageQty] = useState('50');
+  const [arbitrageData, setArbitrageData] = useState(null);
+  const [arbitrageLoading, setArbitrageLoading] = useState(false);
+
+  const fetchArbitrage = useCallback(() => {
+    setArbitrageLoading(true);
+    const lat = savedLocation?.lat || 18.5204;
+    const lon = savedLocation?.lon || 73.8567;
+    const qty = parseFloat(arbitrageQty) || 50;
+
+    fetch(`${API_BASE}/mandi-arbitrage?crop=${encodeURIComponent(arbitrageCrop)}&lat=${lat}&lon=${lon}&quantity=${qty}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => setArbitrageData(data))
+      .catch((err) => console.error('Arbitrage fetch failed', err))
+      .finally(() => setArbitrageLoading(false));
+  }, [arbitrageCrop, arbitrageQty, savedLocation]);
+
+  useEffect(() => {
+    fetchArbitrage();
+  }, [fetchArbitrage]);
+
+  const handleSpeakArbitrage = () => {
+    if (!arbitrageData?.recommendation) return;
+    if (speakingId === 'arbitrage' && isSpeaking()) {
+      stopSpeech();
+      setSpeakingId(null);
+      return;
+    }
+    setSpeakingId('arbitrage');
+    speakText(arbitrageData.recommendation, () => setSpeakingId(null));
+  };
 
   const fetchRates = useCallback((crop = selectedCrop, district = searchDistrict) => {
     setLoading(true);
@@ -98,6 +148,165 @@ export default function MandiRates() {
           </button>
         </div>
       </div>
+
+      {/* ── SMART MANDI ARBITRAGE & FREIGHT LOGISTICS CALCULATOR ── */}
+      <SpotlightCard
+        spotlightColor="rgba(132, 204, 22, 0.18)"
+        borderColor="rgba(132, 204, 22, 0.4)"
+        className="p-6 border border-white/10 space-y-4 shadow-xl"
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white/10">
+          <div className="flex items-center gap-2.5">
+            <div className="w-10 h-10 rounded-2xl bg-[#84CC16]/20 border border-[#84CC16]/40 flex items-center justify-center text-[#BEF264] shadow-[0_0_15px_rgba(132,204,22,0.3)]">
+              <Truck size={20} />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h3 className="font-serif text-base sm:text-lg font-bold text-white">
+                  Regional Mandi Arbitrage &amp; Freight Optimizer
+                </h3>
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#84CC16]/20 text-[#BEF264] border border-[#84CC16]/30">
+                  Profit Engine
+                </span>
+              </div>
+              <p className="text-xs text-[#8E9B85]">
+                Compare transport freight costs vs price differences across major Maharashtra APMC hubs.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5 text-xs text-[#8E9B85] bg-black/40 px-3 py-1.5 rounded-xl border border-white/10 self-start sm:self-auto">
+            <Navigation size={13} className="text-[#84CC16]" />
+            <span>Origin: {savedLocation?.name || 'Pune, MH'}</span>
+          </div>
+        </div>
+
+        {/* Inputs row */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 items-end">
+          <div className="space-y-1">
+            <label className="text-[11px] font-semibold text-[#8E9B85] uppercase tracking-wider block">
+              Commodity to Sell
+            </label>
+            <select
+              value={arbitrageCrop}
+              onChange={(e) => setArbitrageCrop(e.target.value)}
+              className="w-full bg-[#10190D] border border-white/10 rounded-xl px-3 py-2 text-xs sm:text-sm text-[#FDFAF2] outline-none focus:ring-2 focus:ring-[#84CC16]"
+            >
+              {CROP_TABS.filter((t) => t.id).map((t) => (
+                <option key={t.id} value={t.id} className="bg-[#10190D]">
+                  {t.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="space-y-1">
+            <label className="text-[11px] font-semibold text-[#8E9B85] uppercase tracking-wider block">
+              Harvest Quantity (Quintals)
+            </label>
+            <input
+              type="number"
+              min="1"
+              step="1"
+              value={arbitrageQty}
+              onChange={(e) => setArbitrageQty(e.target.value)}
+              placeholder="e.g. 50"
+              className="w-full bg-[#10190D] border border-white/10 rounded-xl px-3 py-2 text-xs sm:text-sm text-[#FDFAF2] outline-none focus:ring-2 focus:ring-[#84CC16]"
+            />
+          </div>
+
+          <button
+            type="button"
+            onClick={fetchArbitrage}
+            disabled={arbitrageLoading}
+            className="agri-btn-primary py-2.5 rounded-xl text-xs font-semibold cursor-pointer shadow-sm transition"
+          >
+            {arbitrageLoading ? 'Calculating Freight...' : 'Calculate Arbitrage'}
+          </button>
+        </div>
+
+        {/* Arbitrage Result Banner */}
+        {arbitrageData && (
+          <div className="space-y-3 pt-2">
+            <div className={`p-4 rounded-2xl border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 ${
+              arbitrageData.is_worth_traveling
+                ? 'bg-gradient-to-r from-[#142611] to-[#1C3518] border-[#84CC16]/50 shadow-[0_0_20px_rgba(132,204,22,0.18)]'
+                : 'bg-[#10190D] border-white/10'
+            }`}>
+              <div className="space-y-1 max-w-2xl">
+                <div className="flex items-center gap-2">
+                  <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${
+                    arbitrageData.is_worth_traveling ? 'bg-[#84CC16] text-[#070B06]' : 'bg-white/10 text-white/80'
+                  }`}>
+                    {arbitrageData.is_worth_traveling ? 'Arbitrage Opportunity Found' : 'Sell Locally'}
+                  </span>
+                  {arbitrageData.is_worth_traveling && (
+                    <span className="text-xs font-bold text-[#84CC16]">
+                      +₹{arbitrageData.net_profit_gain.toLocaleString('en-IN')} Extra Net Gain
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-white/90 leading-relaxed font-normal">
+                  {arbitrageData.recommendation}
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleSpeakArbitrage}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs text-white/90 border border-white/15 transition cursor-pointer shrink-0 self-end sm:self-auto"
+                title="Listen in speech"
+              >
+                {speakingId === 'arbitrage' ? <VolumeX size={14} className="text-rose-400" /> : <Volume2 size={14} className="text-[#84CC16]" />}
+                <span>{speakingId === 'arbitrage' ? 'Stop' : 'Listen'}</span>
+              </button>
+            </div>
+
+            {/* Markets Breakdown Table */}
+            {arbitrageData.market_options?.length > 0 && (
+              <div className="space-y-1.5">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#8E9B85] block">
+                  Market Payouts Ranked by Net Profit (After Road Freight)
+                </span>
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5">
+                  {arbitrageData.market_options.map((m, idx) => {
+                    const isTop = idx === 0;
+                    return (
+                      <div
+                        key={m.market}
+                        className={`p-3 rounded-xl border text-xs space-y-1.5 transition ${
+                          isTop
+                            ? 'bg-[#142611] border-[#84CC16]/50 shadow-sm'
+                            : 'bg-[#0B1309]/80 border-white/10'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="font-bold text-white truncate max-w-[130px]">{m.market}</span>
+                          {isTop && (
+                            <span className="text-[9px] font-bold bg-[#84CC16] text-[#070B06] px-1.5 py-0.2 rounded-full">
+                              Best
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex items-baseline justify-between text-[11px] text-[#8E9B85]">
+                          <span>{m.estimated_distance_km} km away</span>
+                          <span className="text-white font-semibold">₹{m.price_per_quintal}/q</span>
+                        </div>
+                        <div className="pt-1 border-t border-white/5 flex items-center justify-between text-[11px]">
+                          <span className="text-white/50">Freight: ₹{m.transport_freight_cost.toLocaleString('en-IN')}</span>
+                          <span className={`font-serif font-bold ${isTop ? 'text-[#84CC16]' : 'text-white/80'}`}>
+                            Net: ₹{m.net_revenue.toLocaleString('en-IN')}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </SpotlightCard>
 
       {/* Filters & District Search */}
       <div className="agri-glass-card p-5 sm:p-6 space-y-4">

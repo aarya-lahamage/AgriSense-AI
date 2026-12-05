@@ -14,12 +14,18 @@ import {
   IndianRupee,
   Calculator,
   Store,
+  Droplets,
+  Layers,
   Menu,
   X,
   Bell,
   Search,
   ChevronDown,
-  Cpu
+  Cpu,
+  ShieldAlert,
+  Scale,
+  Clock,
+  FileText
 } from 'lucide-react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { LocationProvider, useFarmLocation } from './context/LocationContext';
@@ -42,19 +48,33 @@ import Expenses from './pages/Expenses';
 import SoilCardOCR from './pages/SoilCardOCR';
 import FarmBudgetPlanner from './pages/FarmBudgetPlanner';
 import MandiRates from './pages/MandiRates';
+import IrrigationPlanner from './pages/IrrigationPlanner';
+import CropRotation from './pages/CropRotation';
+import PestRadar from './pages/PestRadar';
+import CropCompare from './pages/CropCompare';
+import GrowthTracker from './pages/GrowthTracker';
+import AdaptiveIntelligence from './pages/AdaptiveIntelligence';
+import NotFound from './pages/NotFound';
 
 const navItems = [
   { icon: Home, label: 'Home', path: '/' },
   { icon: Sprout, label: 'Crop Advisor', path: '/crop-recommendation' },
+  { icon: Scale, label: 'Crop Compare', path: '/crop-compare' },
+  { icon: Clock, label: 'Growth Tracker', path: '/growth-tracker' },
+  { icon: ShieldAlert, label: 'Pest Radar', path: '/pest-radar' },
   { icon: ScanLine, label: 'Disease Scan', path: '/disease-detection' },
   { icon: CloudSun, label: 'Weather', path: '/weather-advisory' },
+  { icon: Droplets, label: 'Irrigation', path: '/irrigation-planner' },
+  { icon: Layers, label: 'Crop Rotation', path: '/crop-rotation' },
   { icon: Store, label: 'Mandi Rates', path: '/mandi-rates' },
   { icon: FlaskConical, label: 'Fertilizer', path: '/fertilizer-treatment' },
+  { icon: FileText, label: 'Soil Health Card', path: '/soil-card-ocr' },
   { icon: TrendingUp, label: 'Yield & Profit', path: '/yield-profit' },
   { icon: IndianRupee, label: 'Expenses', path: '/expenses' },
   { icon: Calculator, label: 'Farm Budget', path: '/farm-budget' },
   { icon: ClipboardList, label: 'Farm Report', path: '/farm-report' },
   { icon: Landmark, label: 'Gov. Schemes', path: '/government-schemes' },
+  { icon: Cpu, label: 'Adaptive AI', path: '/adaptive-intelligence' },
   { icon: MessageCircle, label: 'AI Assistant', path: '/ai-assistant' },
   { icon: User, label: 'Profile', path: '/profile' },
 ];
@@ -166,17 +186,41 @@ function TopHeaderNav() {
   const [searchTerm, setSearchTerm] = useState('');
   const navigate = useNavigate();
 
+  const getDynamicSeason = () => {
+    const month = new Date().getMonth(); // 0-indexed
+    const year = new Date().getFullYear();
+    if (month >= 5 && month <= 9) {
+      return `Kharif Season ${year}`;
+    } else if (month >= 10 || month <= 2) {
+      return `Rabi Season ${year}`;
+    } else {
+      return `Zaid Season ${year}`;
+    }
+  };
+
   const handleSearchSubmit = (e) => {
     e.preventDefault();
     const query = searchTerm.toLowerCase().trim();
     if (!query) return;
 
-    if (query.includes('crop') || query.includes('recom') || query.includes('plant')) {
+    if (query.includes('pest') || query.includes('radar') || query.includes('insect') || query.includes('bug')) {
+      navigate('/pest-radar');
+    } else if (query.includes('compare') || query.includes('vs') || query.includes('matrix')) {
+      navigate('/crop-compare');
+    } else if (query.includes('growth') || query.includes('stage') || query.includes('track') || query.includes('timeline')) {
+      navigate('/growth-tracker');
+    } else if (query.includes('adaptive') || query.includes('kb') || query.includes('feedback')) {
+      navigate('/adaptive-intelligence');
+    } else if (query.includes('crop') || query.includes('recom') || query.includes('plant')) {
       navigate('/crop-recommendation');
     } else if (query.includes('disease') || query.includes('leaf') || query.includes('scan')) {
       navigate('/disease-detection');
     } else if (query.includes('weather') || query.includes('rain') || query.includes('spray')) {
       navigate('/weather-advisory');
+    } else if (query.includes('irrigation') || query.includes('water') || query.includes('drip') || query.includes('pump')) {
+      navigate('/irrigation-planner');
+    } else if (query.includes('rotation') || query.includes('intercrop') || query.includes('ler')) {
+      navigate('/crop-rotation');
     } else if (query.includes('fertilizer') || query.includes('npk')) {
       navigate('/fertilizer-treatment');
     } else if (query.includes('yield') || query.includes('profit') || query.includes('harvest')) {
@@ -206,11 +250,11 @@ function TopHeaderNav() {
   return (
     <header className="hidden sm:flex items-center justify-between px-6 py-3.5 bg-[#091008]/80 backdrop-blur-md border-b border-white/10 sticky top-0 z-30">
       <div className="flex items-center gap-4">
-        {/* Season Pill */}
+        {/* Dynamic Season Pill */}
         <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#162512] border border-[#84CC16]/30 text-xs text-[#BEF264] font-semibold shadow-[0_0_12px_rgba(132,204,22,0.15)]">
           <span className="w-1.5 h-1.5 rounded-full bg-[#84CC16] animate-pulse" />
           <Sprout size={13} className="text-[#84CC16]" />
-          <span>Kharif Season 2026</span>
+          <span>{getDynamicSeason()}</span>
         </div>
 
         {/* Location Dropdown Pill */}
@@ -302,16 +346,23 @@ function ProtectedLayout() {
             <Route path="/crop-recommendation" element={<CropRecommendation />} />
             <Route path="/disease-detection" element={<DiseaseDetection />} />
             <Route path="/weather-advisory" element={<WeatherAdvisory />} />
+            <Route path="/irrigation-planner" element={<IrrigationPlanner />} />
+            <Route path="/crop-rotation" element={<CropRotation />} />
             <Route path="/fertilizer-treatment" element={<FertilizerTreatment />} />
             <Route path="/yield-profit" element={<YieldProfit />} />
             <Route path="/ai-assistant" element={<AIAssistant />} />
             <Route path="/farm-report" element={<FarmReport />} />
             <Route path="/government-schemes" element={<GovernmentSchemes />} />
             <Route path="/mandi-rates" element={<MandiRates />} />
+            <Route path="/pest-radar" element={<PestRadar />} />
+            <Route path="/crop-compare" element={<CropCompare />} />
+            <Route path="/growth-tracker" element={<GrowthTracker />} />
+            <Route path="/adaptive-intelligence" element={<AdaptiveIntelligence />} />
             <Route path="/expenses" element={<Expenses />} />
             <Route path="/soil-card-ocr" element={<SoilCardOCR />} />
             <Route path="/farm-budget" element={<FarmBudgetPlanner />} />
             <Route path="/profile" element={<Profile />} />
+            <Route path="*" element={<NotFound />} />
           </Routes>
         </main>
       </div>

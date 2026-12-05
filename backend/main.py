@@ -21,6 +21,12 @@ import assistant_service
 import mandi_service
 import disease_service
 import adaptive_service
+import irrigation_service
+import rotation_service
+import pest_calendar_service
+import crop_compare_service
+import growth_tracker_service
+import farming_tips_service
 from soil_data import AGRO_CLIMATIC_ZONES, DISTRICT_TO_ZONE, DISTRICT_ALIASES, MAHARASHTRA_CITIES
 
 app = FastAPI(
@@ -914,6 +920,25 @@ def get_crop_mandi_price(crop: str):
     return data
 
 
+@app.get("/mandi-arbitrage")
+def get_mandi_arbitrage(
+    crop: str,
+    lat: float = 18.5204,
+    lon: float = 73.8567,
+    quantity: float = 50.0
+):
+    """Calculates transport vs price arbitrage to find the most profitable APMC market."""
+    res = mandi_service.calculate_mandi_arbitrage(
+        crop=crop,
+        user_lat=lat,
+        user_lon=lon,
+        quantity_quintals=quantity
+    )
+    if "error" in res:
+        raise HTTPException(status_code=400, detail=res["error"])
+    return res
+
+
 # ── POST /predict/disease — Leaf Disease Detection ─────────────
 
 @app.post("/predict/disease")
@@ -1024,6 +1049,143 @@ def export_adaptive_dataset(format: str = "jsonl"):
         "adaption_acknowledgement": "Adapted & Curated using Adaption Adaptive Data Platform",
         "license": "CC-BY-4.0"
     }
+
+
+# ── Precision Irrigation & Water Budgeting ──────────────────────────────────
+
+class IrrigationInput(BaseModel):
+    crop: str
+    stage: str
+    area_acres: float = 1.0
+    soil_type: str = "clay_loam"
+    method: str = "drip"
+    temp_max: float = 32.0
+    temp_min: float = 22.0
+    pump_hp: float = 5.0
+    rainfall_forecast_mm: float = 0.0
+
+
+@app.get("/irrigation/meta")
+def get_irrigation_metadata():
+    """Returns supported crops, growth stages, soil types, and irrigation methods."""
+    return irrigation_service.get_irrigation_meta()
+
+
+@app.post("/irrigation/calculate")
+def calculate_irrigation(data: IrrigationInput):
+    """Calculates ET0, ETc, pump run hours, water volume, and power savings."""
+    return irrigation_service.compute_irrigation_schedule(
+        crop_key=data.crop,
+        stage=data.stage,
+        area_acres=data.area_acres,
+        soil_type=data.soil_type,
+        method=data.method,
+        temp_max=data.temp_max,
+        temp_min=data.temp_min,
+        pump_hp=data.pump_hp,
+        rainfall_forecast_mm=data.rainfall_forecast_mm,
+    )
+
+
+# ── Multi-Season Crop Succession & Companion Intercropping ───────────────────
+
+@app.get("/rotation/succession/{crop}")
+def get_crop_succession(crop: str):
+    """Returns 3-season Kharif-Rabi-Zaid rotation succession and soil health metrics."""
+    return rotation_service.get_succession_plan(crop)
+
+
+@app.get("/rotation/intercrops")
+def get_companion_intercrops(crop: Optional[str] = None):
+    """Returns companion intercropping pairs with Land Equivalent Ratio (LER)."""
+    return rotation_service.get_intercrop_recommendations(crop)
+
+
+# ── Pest & Disease Risk Radar ────────────────────────────────────────────────
+
+@app.get("/pest-radar/crops")
+def get_pest_radar_crops():
+    """List of crops supported by the pest & disease calendar."""
+    return {"crops": pest_calendar_service.get_supported_crops()}
+
+
+@app.get("/pest-radar/{crop}")
+def get_pest_radar(
+    crop: str,
+    month: Optional[int] = None,
+    temperature: Optional[float] = None,
+    humidity: Optional[float] = None
+):
+    """Monthly pest risk calendar with real-time weather risk elevation."""
+    return pest_calendar_service.get_pest_calendar(
+        crop_key=crop,
+        current_month=month,
+        temperature=temperature,
+        humidity=humidity
+    )
+
+
+# ── Multi-Crop Comparison Engine ─────────────────────────────────────────────
+
+class CropCompareInput(BaseModel):
+    crop_keys: list[str]
+    weather: Optional[dict] = None
+
+
+@app.get("/crop-compare/options")
+def get_crop_compare_options():
+    """List of crops and basic meta available for side-by-side comparison."""
+    return {"crops": crop_compare_service.get_supported_crops()}
+
+
+@app.post("/crop-compare")
+def compare_crops_endpoint(data: CropCompareInput):
+    """Side-by-side comparative analysis of 2-4 crops across 8 agronomic dimensions."""
+    return crop_compare_service.compare_crops(
+        crop_keys=data.crop_keys,
+        weather=data.weather
+    )
+
+
+# ── Crop Growth Stage Tracker & Harvest Countdown ────────────────────────────
+
+@app.get("/growth-tracker/crops")
+def get_growth_tracker_crops():
+    """List of supported crops for growth stage tracking."""
+    return {"crops": growth_tracker_service.get_supported_crops()}
+
+
+@app.get("/growth-tracker/{crop}")
+def get_growth_stages_endpoint(crop: str, sowing_date: Optional[str] = None):
+    """Complete lifecycle stage milestones and current harvest countdown."""
+    return growth_tracker_service.get_growth_stages(
+        crop_key=crop,
+        sowing_date_str=sowing_date
+    )
+
+
+# ── Smart Contextual Farming Wisdom & Tips ───────────────────────────────────
+
+@app.get("/farming-tips")
+def get_farming_tips_endpoint(
+    season: Optional[str] = None,
+    category: Optional[str] = None,
+    count: int = 6
+):
+    """Curated seasonal farming tips from ICAR, KVK, and agronomy research."""
+    return farming_tips_service.get_tips(
+        season=season,
+        category=category,
+        count=count
+    )
+
+
+@app.get("/farming-tips/daily")
+def get_daily_tip_endpoint():
+    """Contextual Tip of the Day that rotates each morning."""
+    return farming_tips_service.get_tip_of_the_day()
+
+
 
 
 

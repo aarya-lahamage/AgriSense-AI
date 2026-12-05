@@ -46,6 +46,31 @@ NAVIGATION_INTENTS = [
         "suggestion": {"label": "Check Weather & Spray Radar", "path": "/weather-advisory"},
     },
     {
+        "keywords": ["irrigation", "water", "pani", "drip", "sprinkler", "motor", "pump", "kitna pani", "sinchan", "run time"],
+        "reply": "Calculate exact daily crop water requirement (ETc in Litres), pump operating hours, and power savings on the Precision Irrigation page.",
+        "suggestion": {"label": "Calculate Irrigation & Pump Hours", "path": "/irrigation-planner"},
+    },
+    {
+        "keywords": ["rotation", "intercrop", "ler", "companion", "crop change", "ferpalat", "pika ferpalat", "next crop"],
+        "reply": "Plan your 3-season crop succession (Kharif -> Rabi -> Zaid) and companion intercropping with Land Equivalent Ratio (LER) on the Crop Rotation page.",
+        "suggestion": {"label": "Explore Crop Rotation & LER", "path": "/crop-rotation"},
+    },
+    {
+        "keywords": ["pest radar", "outbreak", "keet", "pest calendar", "insects", "pathogen", "threat level"],
+        "reply": "View monthly outbreak timelines, climate-triggered threat elevations, and chemical & bio-control protocols on the Pest & Disease Risk Radar page.",
+        "suggestion": {"label": "Open Pest Risk Radar", "path": "/pest-radar"},
+    },
+    {
+        "keywords": ["compare", "comparison", "kashat fayda", "which is better", "crop vs crop", "tulna", "benchmark"],
+        "reply": "Compare 2 to 4 crops side-by-side across water needs, MSP, input costs, and net profit on the Multi-Crop Comparison page.",
+        "suggestion": {"label": "Compare Crops Side-by-Side", "path": "/crop-compare"},
+    },
+    {
+        "keywords": ["growth", "stage", "timeline", "harvest countdown", "kab katu", "sowing date", "days to harvest"],
+        "reply": "Track developmental growth milestones, days since sowing, and target harvest countdown on the Growth Stage Tracker page.",
+        "suggestion": {"label": "Open Growth Stage Tracker", "path": "/growth-tracker"},
+    },
+    {
         "keywords": ["mandi", "bhav", "bhaav", "rate", "apmc", "market", "bazaar", "price", "kahan bechun"],
         "reply": "Compare live Maharashtra APMC mandi rates, Government MSP benchmarks, and top paying market hubs on the Mandi Rates page.",
         "suggestion": {"label": "View Live Mandi Rates", "path": "/mandi-rates"},

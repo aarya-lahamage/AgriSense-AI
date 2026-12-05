@@ -31,23 +31,29 @@ Farmer Question
 
 ---
 
-## 🚀 Features
+## 🚀 Features (18 Operational Modules)
 
 | Module | Description |
 |---|---|
-| 🏠 Dashboard | Live weather, farm snapshot, yield trends |
-| 🌾 Crop Recommendation | ML-based (Random Forest) + Soil Health Card upload |
-| 🔬 Disease Detection | Leaf image → disease diagnosis (FastAPI microservice) |
-| 🌤️ Weather Advisory | 7-day forecast with spray-window analysis |
-| 💊 Fertilizer Treatment | ML-based NPK fertilizer recommendation |
-| 📈 Yield & Profit | Yield prediction + profit/loss analysis |
-| 🤖 AI Assistant | Multilingual agronomic Q&A (Marathi/Hindi/English) with adaptive grounding |
-| 🪪 Soil Card OCR | Upload Govt. Soil Health Card → auto-extract values |
-| 🏛️ Government Schemes | PM-KISAN, Fasal Bima, subsidies browser |
-| 💰 Expenses | Farm expense tracker |
-| 📊 Farm Budget Planner | Income vs. expense planning |
-| 📉 Mandi Rates | Live APMC market rates |
-| 🧠 Adaptive Intelligence | Adaptive Data pipeline dashboard with dataset stats, evaluation, and feedback review |
+| 🏠 **Dashboard** | Live weather radar, daily agronomy wisdom, farm snapshot, and 18-engine quick launcher |
+| 🌾 **Crop Recommendation** | ML-based (Random Forest) 22-crop recommendation with feature influence rankings |
+| ⚖️ **Multi-Crop Compare** | Side-by-side benchmarking of 2–4 crops across 6 normalized agronomic dimensions *(New)* |
+| ⏱️ **Growth Stage Tracker** | Phenological development tracking, days since sowing & harvest countdown *(New)* |
+| 🛡️ **Pest & Disease Radar** | 12-month outbreak calendar + real-time microclimate threat elevation & spray actions *(New)* |
+| 🔬 **Disease Detection** | Leaf photo computer vision pathology diagnosis + chemical & organic remedies |
+| 🌤️ **Weather & Spray Advisory** | Live 4-day forecast, wind/rain spray safety index & crop-aware alerts |
+| 💧 **Smart Irrigation Planner** | FAO-56 Hargreaves ET0 reference water budgeting, pump timer & power savings |
+| 🔄 **Crop Rotation & Intercrops** | 3-season Kharif-Rabi-Zaid succession planner + Land Equivalent Ratio (LER) calculator |
+| 💊 **Fertilizer Rx** | NPK fertilizer recommendation trained on 4,513 Western Maharashtra field samples |
+| 📈 **Yield & Profit** | Agro-climatic yield prediction + production volume & net gross margin analysis |
+| 🪪 **Soil Card OCR** | Upload Govt. Soil Health Card → auto-extract N, P, K, pH values |
+| 📉 **Mandi Rates** | Live APMC market rates, 7-day trends & MSP benchmarks across Maharashtra |
+| 💰 **Farm Expenses** | Digital input ledger tracking seeds, fertilizers, chemicals, machinery & labor |
+| 📊 **Farm Budget Planner** | Seasonal income vs. expense cashflow projections & ROI forecasting |
+| 📋 **Farm Report** | Unified printable summary of all farmer diagnostic records |
+| 🏛️ **Government Schemes** | Curated directory of PM-KISAN, ₹1 Pik Vima, and Magel Tyala Solar Pump subsidies |
+| 🧠 **Adaptive Intelligence** | Adaption Adaptive Data closed-loop farmer feedback & agronomic KB continuous learning |
+| 🤖 **AI Assistant** | Multilingual agronomic Q&A (Marathi/Hindi/English) with grounded ICAR references |
 
 ---
 

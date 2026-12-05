@@ -45,7 +45,7 @@ function AIAssistant() {
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [speakingIdx, setSpeakingIdx] = useState(null);
-  const [_error, setError] = useState('');
+  const [error, setError] = useState('');
   const bottomRef = useRef(null);
   const inputRef = useRef(null);
 
@@ -64,10 +64,13 @@ function AIAssistant() {
     setLoading(true);
 
     try {
+      const historyPayload = messages
+        .slice(-10)
+        .map((m) => ({ role: m.role, text: m.text }));
       const response = await fetch(`${API_BASE}/assistant/query`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: query }),
+        body: JSON.stringify({ message: query, history: historyPayload }),
       });
 
       if (!response.ok) {
@@ -288,6 +291,12 @@ function AIAssistant() {
                 <span className="w-2 h-2 rounded-full bg-[#84CC16] animate-ping" />
                 <span className="text-[#BEF264] font-medium">AgriSense assistant is analyzing agronomic knowledge...</span>
               </div>
+            </div>
+          )}
+
+          {error && (
+            <div className="p-3 rounded-xl bg-red-950/40 border border-red-500/40 text-red-300 text-xs">
+              {error}
             </div>
           )}
 

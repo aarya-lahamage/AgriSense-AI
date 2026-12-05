@@ -252,3 +252,101 @@ def get_single_crop_mandi(crop: str):
         if c_clean in r["crop"] or r["crop"] in c_clean:
             return r
     return None
+
+
+import math
+from soil_data import MAHARASHTRA_CITIES
+
+def _haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    R = 6371.0
+    phi1, phi2 = math.radians(lat1), math.radians(lat2)
+    dphi = math.radians(lat2 - lat1)
+    dlambda = math.radians(lon2 - lon1)
+    a = math.sin(dphi / 2)**2 + math.cos(phi1) * math.cos(phi2) * math.sin(dlambda / 2)**2
+    return round(R * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a)), 1)
+
+def _get_coords_for_district(district_name: str):
+    d_clean = district_name.strip().lower()
+    for c in MAHARASHTRA_CITIES:
+        if d_clean in c["district"].lower() or d_clean in c["name"].lower():
+            return c["lat"], c["lon"]
+    return 19.5, 75.5
+
+
+def calculate_mandi_arbitrage(crop: str, user_lat: float, user_lon: float, quantity_quintals: float = 50.0):
+    """
+    Computes real-time market price arbitrage across regional APMC hubs.
+    Factors in road freight logistics to recommend whether transporting produce
+    to a distant higher-paying mandi yields higher net profit.
+    """
+    record = get_single_crop_mandi(crop)
+    if not record:
+        return {
+            "error": f"Crop '{crop}' not found in APMC database.",
+            "supported_crops": [r["crop"] for r in MANDI_RECORDS],
+        }
+
+    mandis = record.get("top_mandis", [])
+    if not mandis:
+        return {"error": "No regional mandi data available for this crop."}
+
+    analyzed = []
+    for m in mandis:
+        m_lat, m_lon = _get_coords_for_district(m["district"])
+        straight_dist = _haversine_km(user_lat, user_lon, m_lat, m_lon)
+        # Rural road distance factor ~1.28
+        road_km = max(5.0, round(straight_dist * 1.28, 1))
+
+        # Freight rate: approx Rs 1.80 per quintal per 10 km (typical mini-truck rate)
+        # Base loading/unloading minimum Rs 350
+        freight_cost = round(350.0 + (road_km * 0.18 * quantity_quintals), 2)
+        gross_revenue = round(m["price"] * quantity_quintals, 2)
+        net_revenue = round(gross_revenue - freight_cost, 2)
+
+        analyzed.append({
+            "market": m["market"],
+            "district": m["district"],
+            "price_per_quintal": m["price"],
+            "estimated_distance_km": road_km,
+            "transport_freight_cost": freight_cost,
+            "gross_revenue": gross_revenue,
+            "net_revenue": net_revenue,
+            "arrival_tonnes": m.get("arrival_tonnes", 0),
+        })
+
+    # Sort by nearest (local) and by highest net revenue
+    nearest = min(analyzed, key=lambda x: x["estimated_distance_km"])
+    highest_net = max(analyzed, key=lambda x: x["net_revenue"])
+    highest_gross = max(analyzed, key=lambda x: x["price_per_quintal"])
+
+    net_difference = round(highest_net["net_revenue"] - nearest["net_revenue"], 2)
+    is_worth_traveling = net_difference >= 750.0 and highest_net["market"] != nearest["market"]
+
+    if is_worth_traveling:
+        recommendation = (
+            f"Gain +₹{net_difference:,.0f} net profit by selling at {highest_net['market']} "
+            f"({highest_net['estimated_distance_km']} km) instead of your nearest {nearest['market']} "
+            f"(₹{highest_net['price_per_quintal']}/q vs ₹{nearest['price_per_quintal']}/q), "
+            f"even after factoring in ₹{highest_net['transport_freight_cost']:,.0f} in freight charges."
+        )
+    else:
+        recommendation = (
+            f"Sell locally at {nearest['market']} ({nearest['estimated_distance_km']} km, ₹{nearest['price_per_quintal']}/q). "
+            f"The price difference at distant mandis does not offset the added transportation costs."
+        )
+
+    # Sort analyzed mandis by net payout descending
+    analyzed.sort(key=lambda x: x["net_revenue"], reverse=True)
+
+    return {
+        "crop": record["crop"],
+        "crop_name": record["crop_name"],
+        "quantity_quintals": quantity_quintals,
+        "is_worth_traveling": is_worth_traveling,
+        "net_profit_gain": max(0.0, net_difference),
+        "recommended_market": highest_net["market"],
+        "nearest_market": nearest["market"],
+        "recommendation": recommendation,
+        "market_options": analyzed,
+    }
+

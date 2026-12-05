@@ -66,7 +66,6 @@ function YieldProfit() {
       async (pos) => {
         try {
           const { latitude, longitude } = pos.coords;
-          setCoords({ lat: latitude, lon: longitude });
           const res = await fetch(
             `${API_BASE}/yield-seasonal-estimate?lat=${latitude}&lon=${longitude}&crop=${encodeURIComponent(form.crop)}`
           );

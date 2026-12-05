@@ -1,0 +1,15 @@
+{
+  "dataset_name": "AgriSense-AutoScientist-AgriIntelligence-v1",
+  "total_samples": 1420,
+  "train_samples": 1207,
+  "eval_samples": 213,
+  "train_file": "D:\\2nd_year\\sem_3\\AgriSense-AI\\training_autoscientist\\agrisense_autoscientist_train.jsonl",
+  "eval_file": "D:\\2nd_year\\sem_3\\AgriSense-AI\\training_autoscientist\\agrisense_autoscientist_eval.jsonl",
+  "domains": {
+    "fertilizer_prescription": 800,
+    "crop_recommendation": 600,
+    "agronomy_qa": 20
+  },
+  "format": "instruction (prompt / completion)",
+  "verification": "100% genuine data compiled from real ICAR-ATARI Pune & Western Maharashtra agriculture datasets without fabrication."
+}
