@@ -56,27 +56,57 @@ import GrowthTracker from './pages/GrowthTracker';
 import AdaptiveIntelligence from './pages/AdaptiveIntelligence';
 import NotFound from './pages/NotFound';
 
-const navItems = [
-  { icon: Home, label: 'Home', path: '/' },
-  { icon: Sprout, label: 'Crop Advisor', path: '/crop-recommendation' },
-  { icon: Scale, label: 'Crop Compare', path: '/crop-compare' },
-  { icon: Clock, label: 'Growth Tracker', path: '/growth-tracker' },
-  { icon: ShieldAlert, label: 'Pest Radar', path: '/pest-radar' },
-  { icon: ScanLine, label: 'Disease Scan', path: '/disease-detection' },
-  { icon: CloudSun, label: 'Weather', path: '/weather-advisory' },
-  { icon: Droplets, label: 'Irrigation', path: '/irrigation-planner' },
-  { icon: Layers, label: 'Crop Rotation', path: '/crop-rotation' },
-  { icon: Store, label: 'Mandi Rates', path: '/mandi-rates' },
-  { icon: FlaskConical, label: 'Fertilizer', path: '/fertilizer-treatment' },
-  { icon: FileText, label: 'Soil Health Card', path: '/soil-card-ocr' },
-  { icon: TrendingUp, label: 'Yield & Profit', path: '/yield-profit' },
-  { icon: IndianRupee, label: 'Expenses', path: '/expenses' },
-  { icon: Calculator, label: 'Farm Budget', path: '/farm-budget' },
-  { icon: ClipboardList, label: 'Farm Report', path: '/farm-report' },
-  { icon: Landmark, label: 'Gov. Schemes', path: '/government-schemes' },
-  { icon: Cpu, label: 'Adaptive AI', path: '/adaptive-intelligence' },
-  { icon: MessageCircle, label: 'AI Assistant', path: '/ai-assistant' },
-  { icon: User, label: 'Profile', path: '/profile' },
+const navGroups = [
+  {
+    title: 'Core & AI',
+    items: [
+      { icon: Home, label: 'Home', path: '/' },
+      { icon: MessageCircle, label: 'AI Assistant', path: '/ai-assistant' },
+      { icon: Cpu, label: 'Adaptive AI', path: '/adaptive-intelligence' },
+    ],
+  },
+  {
+    title: 'Crop & Field',
+    items: [
+      { icon: Sprout, label: 'Crop Advisor', path: '/crop-recommendation' },
+      { icon: Scale, label: 'Crop Compare', path: '/crop-compare' },
+      { icon: Clock, label: 'Growth Tracker', path: '/growth-tracker' },
+      { icon: Layers, label: 'Crop Rotation', path: '/crop-rotation' },
+    ],
+  },
+  {
+    title: 'Protection & Climate',
+    items: [
+      { icon: ScanLine, label: 'Disease Scan', path: '/disease-detection' },
+      { icon: ShieldAlert, label: 'Pest Radar', path: '/pest-radar' },
+      { icon: CloudSun, label: 'Weather', path: '/weather-advisory' },
+      { icon: Droplets, label: 'Irrigation', path: '/irrigation-planner' },
+    ],
+  },
+  {
+    title: 'Soil & Nutrition',
+    items: [
+      { icon: FlaskConical, label: 'Fertilizer', path: '/fertilizer-treatment' },
+      { icon: FileText, label: 'Soil Health Card', path: '/soil-card-ocr' },
+    ],
+  },
+  {
+    title: 'Market & Finance',
+    items: [
+      { icon: Store, label: 'Mandi Rates', path: '/mandi-rates' },
+      { icon: TrendingUp, label: 'Yield & Profit', path: '/yield-profit' },
+      { icon: IndianRupee, label: 'Expenses', path: '/expenses' },
+      { icon: Calculator, label: 'Farm Budget', path: '/farm-budget' },
+      { icon: ClipboardList, label: 'Farm Report', path: '/farm-report' },
+      { icon: Landmark, label: 'Gov. Schemes', path: '/government-schemes' },
+    ],
+  },
+  {
+    title: 'Account',
+    items: [
+      { icon: User, label: 'Profile', path: '/profile' },
+    ],
+  },
 ];
 
 function Sidebar({ open, onClose }) {
@@ -131,33 +161,40 @@ function Sidebar({ open, onClose }) {
         </div>
 
         {/* Navigation Items */}
-        <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
-          {navItems.map((item) => {
-            const isActive = location.pathname === item.path;
-            const Icon = item.icon;
-            return (
-              <Link
-                key={item.label}
-                to={item.path}
-                onClick={onClose}
-                className={`relative flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all duration-200 select-none ${
-                  isActive
-                    ? 'bg-gradient-to-r from-[#172613] to-[#111C0F] text-[#BEF264] border border-[#84CC16]/30 shadow-[0_0_15px_rgba(132,204,22,0.12)]'
-                    : 'text-white/60 hover:text-white hover:bg-white/5'
-                }`}
-              >
-                {isActive && (
-                  <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 bg-[#84CC16] rounded-r-full shadow-[0_0_8px_#84CC16]" />
-                )}
-                <Icon
-                  size={16}
-                  strokeWidth={isActive ? 2.2 : 1.8}
-                  className={isActive ? 'text-[#84CC16]' : 'text-white/40'}
-                />
-                <span className="truncate">{item.label}</span>
-              </Link>
-            );
-          })}
+        <nav className="flex-1 px-3 py-4 space-y-4 overflow-y-auto">
+          {navGroups.map((group) => (
+            <div key={group.title} className="space-y-1">
+              <div className="px-3.5 text-[10px] font-bold uppercase tracking-wider text-white/35">
+                {group.title}
+              </div>
+              {group.items.map((item) => {
+                const isActive = location.pathname === item.path;
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.label}
+                    to={item.path}
+                    onClick={onClose}
+                    className={`relative flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all duration-200 select-none ${
+                      isActive
+                        ? 'bg-gradient-to-r from-[#172613] to-[#111C0F] text-[#BEF264] border border-[#84CC16]/30 shadow-[0_0_15px_rgba(132,204,22,0.12)]'
+                        : 'text-white/60 hover:text-white hover:bg-white/5'
+                    }`}
+                  >
+                    {isActive && (
+                      <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 bg-[#84CC16] rounded-r-full shadow-[0_0_8px_#84CC16]" />
+                    )}
+                    <Icon
+                      size={16}
+                      strokeWidth={isActive ? 2.2 : 1.8}
+                      className={isActive ? 'text-[#84CC16]' : 'text-white/40'}
+                    />
+                    <span className="truncate">{item.label}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          ))}
         </nav>
 
         {/* Profile Footer */}
