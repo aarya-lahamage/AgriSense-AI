@@ -896,8 +896,14 @@ async def ocr_soil_card(file: UploadFile = File(...)):
             status_code=503,
             detail="OCR service not available. Install pytesseract and Pillow: pip install pytesseract Pillow",
         )
+    content = await file.read()
+    if len(content) > 10 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="File too large. Maximum allowed size is 10 MB.")
+    if not content:
+        raise HTTPException(status_code=400, detail="Uploaded file is empty.")
     try:
-        result = ocr_service.ocr_soil_card(file.file)
+        import io
+        result = ocr_service.ocr_soil_card(io.BytesIO(content))
         return result
     except RuntimeError as e:
         raise HTTPException(status_code=503, detail=str(e))
@@ -950,6 +956,10 @@ async def predict_disease_endpoint(
     """Diagnose crop leaf diseases from image with chemical & organic remedies."""
     try:
         content = await file.read()
+        if len(content) > 10 * 1024 * 1024:
+            raise HTTPException(status_code=400, detail="Image too large. Maximum allowed size is 10 MB.")
+        if not content:
+            raise HTTPException(status_code=400, detail="Uploaded image is empty.")
         res = disease_service.analyze_leaf_image(content, crop=crop)
         if current_user and not res.get("is_healthy"):
             summary = f"Detected {res['disease_name']} on {res['crop']} ({res['severity']})"

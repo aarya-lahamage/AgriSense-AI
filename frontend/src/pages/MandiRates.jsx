@@ -52,9 +52,13 @@ export default function MandiRates() {
   const [arbitrageLoading, setArbitrageLoading] = useState(false);
 
   const fetchArbitrage = useCallback(() => {
+    const lat = Number(savedLocation?.lat);
+    const lon = Number(savedLocation?.lon);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
+      setArbitrageData(null);
+      return;
+    }
     setArbitrageLoading(true);
-    const lat = savedLocation?.lat || 18.5204;
-    const lon = savedLocation?.lon || 73.8567;
     const qty = parseFloat(arbitrageQty) || 50;
 
     fetch(`${API_BASE}/mandi-arbitrage?crop=${encodeURIComponent(arbitrageCrop)}&lat=${lat}&lon=${lon}&quantity=${qty}`)
@@ -130,11 +134,11 @@ export default function MandiRates() {
               <ShinyText text="APMC Market Rates & Government MSP" speed={4} className="text-[11px] font-semibold" />
             </div>
             <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[#FDFAF2]">
-              Live Mandi Price Intelligence
+              Mandi Price &amp; Arbitrage Intelligence
             </h2>
             <p className="text-xs sm:text-sm text-[#A3B39C] mt-1">
-              Real-time daily modal auction prices, 7-day trend analysis, MSP floor comparison, and top Maharashtra trading hubs.
-              {updatedAt && <span className="block mt-1 text-[11px] text-[#BEF264]/80">Updated: {updatedAt}</span>}
+              Curated Maharashtra APMC benchmark rates, 7-day trend reference, MSP floor comparison, and regional freight arbitrage.
+              {updatedAt && <span className="block mt-1 text-[11px] text-[#BEF264]/80">Reference Snapshot: {updatedAt} (Benchmark Data)</span>}
             </p>
           </div>
 
@@ -177,7 +181,7 @@ export default function MandiRates() {
 
           <div className="flex items-center gap-1.5 text-xs text-[#8E9B85] bg-black/40 px-3 py-1.5 rounded-xl border border-white/10 self-start sm:self-auto">
             <Navigation size={13} className="text-[#84CC16]" />
-            <span>Origin: {savedLocation?.name || 'Pune, MH'}</span>
+            <span>Origin: {savedLocation?.name || 'Select Location'}</span>
           </div>
         </div>
 

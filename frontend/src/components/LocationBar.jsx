@@ -79,6 +79,12 @@ export default function LocationBar() {
               <span className="relative inline-flex rounded-full h-2 w-2 bg-[#84CC16]"></span>
             </span>
             <span>Current Farm Location</span>
+            <span className="px-1.5 py-0.5 rounded bg-white/10 text-[9px] text-white/70">
+              {savedLocation.source === 'gps' ? 'GPS' : 'Manual'}
+              {savedLocation.source === 'gps' && savedLocation.accuracy
+                ? ` ±${savedLocation.accuracy >= 1000 ? `${Math.round(savedLocation.accuracy / 1000)}km` : `${Math.round(savedLocation.accuracy)}m`}`
+                : ''}
+            </span>
             {savedLocation.lat && savedLocation.lon && (
               <span className="font-mono text-[#84CC16]/70 hidden md:inline">
                 ({Number(savedLocation.lat).toFixed(4)}°N, {Number(savedLocation.lon).toFixed(4)}°E)

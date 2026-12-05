@@ -66,15 +66,20 @@ export default function Dashboard() {
   };
 
   useEffect(() => {
-    const lat = Number(savedLocation?.lat || 18.5204);
-    const lon = Number(savedLocation?.lon || 73.8567);
+    const lat = Number(savedLocation?.lat);
+    const lon = Number(savedLocation?.lon);
 
-    // 1. Fetch live weather & agro advisories
-    fetch(`${API_BASE}/weather-advisory?lat=${lat}&lon=${lon}&crop=general`)
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => setWeatherData(data))
-      .catch(() => setWeatherData(null))
-      .finally(() => setLoadingWeather(false));
+    // 1. Fetch live weather & agro advisories only if farm location is set
+    if (Number.isFinite(lat) && Number.isFinite(lon)) {
+      fetch(`${API_BASE}/weather-advisory?lat=${lat}&lon=${lon}&crop=general`)
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => setWeatherData(data))
+        .catch(() => setWeatherData(null))
+        .finally(() => setLoadingWeather(false));
+    } else {
+      setWeatherData(null);
+      setLoadingWeather(false);
+    }
 
     // 2. Fetch real APMC mandi ticker rates
     fetch(`${API_BASE}/mandi-prices`)
@@ -144,7 +149,7 @@ export default function Dashboard() {
         >
           <MapPin size={15} className="text-[#84CC16] shrink-0" />
           <span className="truncate max-w-[200px]">
-            {savedLocation?.name ? `${savedLocation.name}${savedLocation.district ? ` (${savedLocation.district})` : ''}` : 'Pune, Maharashtra'}
+            {savedLocation?.name ? `${savedLocation.name}${savedLocation.district ? ` (${savedLocation.district})` : ''}` : 'Select Farm Location'}
           </span>
           <span className="text-[10px] text-[#BEF264] uppercase font-bold tracking-wider ml-1">Change</span>
         </button>

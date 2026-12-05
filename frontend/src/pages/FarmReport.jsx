@@ -121,7 +121,7 @@ export default function FarmReport() {
           <div>
             <div className="text-[10px] text-[#8E9B85] uppercase font-bold tracking-wider">Farm Location</div>
             <div className="text-sm font-bold text-white mt-0.5 truncate max-w-[180px]">
-              {savedLocation?.name || 'Pune, Maharashtra'}
+              {savedLocation?.name || 'Location not set'}
             </div>
             <div className="text-[10px] text-[#84CC16]">{savedLocation?.district ? `${savedLocation.district} District` : 'Agro-Climatic Zone'}</div>
           </div>

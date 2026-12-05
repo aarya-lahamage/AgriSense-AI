@@ -29,6 +29,7 @@ import {
 } from 'lucide-react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { LocationProvider, useFarmLocation } from './context/LocationContext';
+import { LanguageProvider, useLanguage } from './context/LanguageContext';
 import LocationModal from './components/LocationModal';
 import LocationBar from './components/LocationBar';
 import ShinyText from './components/ShinyText';
@@ -112,6 +113,7 @@ const navGroups = [
 function Sidebar({ open, onClose }) {
   const location = useLocation();
   const { user } = useAuth();
+  const { t } = useLanguage();
 
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -189,7 +191,7 @@ function Sidebar({ open, onClose }) {
                       strokeWidth={isActive ? 2.2 : 1.8}
                       className={isActive ? 'text-[#84CC16]' : 'text-white/40'}
                     />
-                    <span className="truncate">{item.label}</span>
+                    <span className="truncate">{t.nav?.[item.label] || item.label}</span>
                   </Link>
                 );
               })}
@@ -220,6 +222,7 @@ function Sidebar({ open, onClose }) {
 function TopHeaderNav() {
   const { user } = useAuth();
   const { savedLocation, openLocationModal } = useFarmLocation();
+  const { lang, setLang, t } = useLanguage();
   const [searchTerm, setSearchTerm] = useState('');
   const navigate = useNavigate();
 
@@ -300,9 +303,31 @@ function TopHeaderNav() {
           className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/5 border border-white/10 hover:border-white/20 text-xs text-white/80 font-medium transition cursor-pointer"
         >
           <span className="text-[#84CC16]">📍</span>
-          <span>{savedLocation?.name || 'Pune, Maharashtra'}</span>
+          <span>{savedLocation?.name || t.setLocation}</span>
           <ChevronDown size={13} className="text-white/40" />
         </button>
+
+        {/* Language Switcher */}
+        <div className="flex items-center bg-white/5 border border-white/10 rounded-full p-0.5 text-[11px] font-semibold">
+          {[
+            { code: 'mr', label: 'मरा' },
+            { code: 'hi', label: 'हिं' },
+            { code: 'en', label: 'EN' },
+          ].map((l) => (
+            <button
+              key={l.code}
+              type="button"
+              onClick={() => setLang(l.code)}
+              className={`px-2.5 py-0.5 rounded-full transition cursor-pointer ${
+                lang === l.code
+                  ? 'bg-[#84CC16] text-[#070B06] font-bold'
+                  : 'text-white/60 hover:text-white'
+              }`}
+            >
+              {l.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="flex items-center gap-3">
@@ -409,17 +434,19 @@ function ProtectedLayout() {
 
 function App() {
   return (
-    <AuthProvider>
-      <LocationProvider>
-        <BrowserRouter>
-          <LocationModal />
-          <Routes>
-            <Route path="/login" element={<Login />} />
-            <Route path="/*" element={<ProtectedLayout />} />
-          </Routes>
-        </BrowserRouter>
-      </LocationProvider>
-    </AuthProvider>
+    <LanguageProvider>
+      <AuthProvider>
+        <LocationProvider>
+          <BrowserRouter>
+            <LocationModal />
+            <Routes>
+              <Route path="/login" element={<Login />} />
+              <Route path="/*" element={<ProtectedLayout />} />
+            </Routes>
+          </BrowserRouter>
+        </LocationProvider>
+      </AuthProvider>
+    </LanguageProvider>
   );
 }
 
