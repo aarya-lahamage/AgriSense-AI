@@ -25,6 +25,7 @@ import ShinyText from '../components/ShinyText';
 import LaserScannerOverlay from '../components/LaserScannerOverlay';
 import { speakText, stopSpeech, isSpeaking } from '../utils/speech';
 import { useFarmLocation } from '../context/LocationContext';
+import { useLanguage } from '../context/LanguageContext';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000';
 
@@ -52,6 +53,7 @@ function CropRecommendation() {
   const { token } = useAuth();
   const routeLocation = useLocation();
   const { savedLocation } = useFarmLocation();
+  const { t } = useLanguage();
 
   const stateInitial = routeLocation.state;
   const hasStateCard = stateInitial && (stateInitial.N !== undefined || stateInitial.ph !== undefined);
@@ -231,16 +233,16 @@ function CropRecommendation() {
   };
 
   const weatherFields = [
-    { name: 'temperature', label: 'Temperature', unit: '°C', icon: Thermometer },
-    { name: 'humidity', label: 'Humidity', unit: '%', icon: Droplets },
-    { name: 'rainfall', label: 'Rainfall', unit: 'mm/yr', icon: CloudRain },
+    { name: 'temperature', label: t.cropRec.temp, unit: '°C', icon: Thermometer },
+    { name: 'humidity', label: t.cropRec.humidity, unit: '%', icon: Droplets },
+    { name: 'rainfall', label: t.cropRec.rainfall, unit: 'mm/yr', icon: CloudRain },
   ];
 
   const soilFields = [
-    { name: 'N', label: 'Nitrogen (N)', sub: 'Available soil N' },
-    { name: 'P', label: 'Phosphorus (P)', sub: 'Available soil P' },
-    { name: 'K', label: 'Potassium (K)', sub: 'Available soil K' },
-    { name: 'ph', label: 'Soil pH', sub: 'Acidity / Alkalinity' },
+    { name: 'N', label: t.cropRec.nLabel, sub: t.cropRec.nSub },
+    { name: 'P', label: t.cropRec.pLabel, sub: t.cropRec.pSub },
+    { name: 'K', label: t.cropRec.kLabel, sub: t.cropRec.kSub },
+    { name: 'ph', label: t.cropRec.phLabel, sub: t.cropRec.phSub },
   ];
 
   const allFilled = Object.values(form).every((v) => v !== '' && v !== null);
@@ -250,18 +252,18 @@ function CropRecommendation() {
   return (
     <div className="w-full max-w-3xl mx-auto space-y-6 pb-12 agri-animate-fade-in font-sans">
       {/* ── HEADER BANNER ───────────────────────────────────────────── */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#0C150A] via-[#142311] to-[#1E3319] text-white p-6 sm:p-7 shadow-[0_12px_36px_rgba(0,0,0,0.5)] border border-white/10">
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#14331B] via-[#1B4332] to-[#24553F] text-white p-6 sm:p-7 shadow-[0_12px_36px_rgba(0,0,0,0.5)] border border-[#E2EAE0]">
         <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-[#84CC16]/20 text-[#BEF264] border border-[#84CC16]/30 mb-2">
               <Sprout size={13} />
               <ShinyText text="ML Crop Recommendation Advisor" speed={4} className="text-[11px] font-semibold" />
             </div>
-            <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[#FDFAF2]">
-              Which crop should you grow?
+            <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-white">
+              {t.pages.cropRecTitle}
             </h2>
-            <p className="text-xs sm:text-sm text-[#A3B39C] mt-1.5 leading-relaxed">
-              Follow 2 simple steps: confirm your weather conditions, then choose how to enter your soil data (Regional Average or Soil Card Scan).
+            <p className="text-xs sm:text-sm text-[#D8F3DC] mt-1.5 leading-relaxed">
+              {t.pages.cropRecSub}
             </p>
           </div>
         </div>
@@ -275,7 +277,7 @@ function CropRecommendation() {
           </div>
           <div>
             <div className="text-xs font-bold text-white">Review Weather &amp; Rain</div>
-            <p className="text-[11px] text-white/60 mt-0.5 leading-snug">
+            <p className="text-[11px] text-[#5A6F5E] mt-0.5 leading-snug">
               Auto-filled using live weather in {savedLocation?.name || 'your region'}.
             </p>
           </div>
@@ -287,7 +289,7 @@ function CropRecommendation() {
           </div>
           <div>
             <div className="text-xs font-bold text-white">Select Soil Source</div>
-            <p className="text-[11px] text-white/60 mt-0.5 leading-snug">
+            <p className="text-[11px] text-[#5A6F5E] mt-0.5 leading-snug">
               Use regional averages, or scan your Soil Health Card to fill N-P-K automatically.
             </p>
           </div>
@@ -304,7 +306,7 @@ function CropRecommendation() {
                 <span className="w-5 h-5 rounded-full bg-[#84CC16]/20 text-[#BEF264] flex items-center justify-center text-[10px] font-bold">1</span>
                 <span>Weather &amp; Rain (Auto-Detected)</span>
               </h3>
-              <span className="text-[11px] text-[#8E9B85]">
+              <span className="text-[11px] text-[#647868]">
                 {savedLocation?.name || 'Maharashtra'}
               </span>
             </div>
@@ -316,13 +318,13 @@ function CropRecommendation() {
                   <div
                     key={f.name}
                     className={`rounded-2xl p-4 border transition-all duration-200 ${
-                      fieldError ? 'bg-red-950/40 border-red-500/50' : 'bg-[#0B1309]/80 border-white/10 hover:border-[#84CC16]/40'
+                      fieldError ? 'bg-red-950/40 border-red-500/50' : 'bg-[#F7FAF5] border-[#E2EAE0] hover:border-[#84CC16]/40'
                     }`}
                   >
-                    <div className="w-8 h-8 rounded-xl bg-white/5 flex items-center justify-center mb-2.5 border border-white/10 text-[#F59E0B]">
+                    <div className="w-8 h-8 rounded-xl bg-[#F3F7F1] flex items-center justify-center mb-2.5 border border-[#E2EAE0] text-[#F59E0B]">
                       <f.icon size={16} strokeWidth={2} />
                     </div>
-                    <label className="text-[11px] font-semibold text-[#8E9B85] block leading-tight mb-1">{f.label}</label>
+                    <label className="text-[11px] font-semibold text-[#647868] block leading-tight mb-1">{f.label}</label>
                     <div className="flex items-baseline gap-1.5">
                       <input
                         type="number"
@@ -330,9 +332,9 @@ function CropRecommendation() {
                         name={f.name}
                         value={form[f.name]}
                         onChange={handleChange}
-                        className="w-full bg-transparent text-lg font-serif font-bold text-[#FDFAF2] focus:outline-none"
+                        className="w-full bg-transparent text-lg font-serif font-bold text-[#14331B] focus:outline-none"
                       />
-                      <span className="text-xs text-[#6B7C63] shrink-0 font-medium">{f.unit}</span>
+                      <span className="text-xs text-[#6D8071] shrink-0 font-medium">{f.unit}</span>
                     </div>
                     {fieldError && <p className="text-[10px] text-red-400 mt-1">{fieldError}</p>}
                   </div>
@@ -341,7 +343,7 @@ function CropRecommendation() {
             </div>
           </div>
 
-          <div className="h-px bg-white/10" />
+          <div className="h-px bg-[#EBF2E8]" />
 
           {/* STEP 2: Soil Nutrients Mode */}
           <div className="space-y-4">
@@ -351,20 +353,20 @@ function CropRecommendation() {
                   <span className="w-5 h-5 rounded-full bg-[#84CC16]/20 text-[#BEF264] flex items-center justify-center text-[10px] font-bold">2</span>
                   <span>Soil Nutrients (N, P, K &amp; pH)</span>
                 </h3>
-                <p className="text-xs text-[#8E9B85] mt-1">
+                <p className="text-xs text-[#647868] mt-1">
                   Choose your soil data source below:
                 </p>
               </div>
 
               {/* Clear Option Switcher */}
-              <div className="flex items-center bg-[#070D06] border border-white/15 rounded-2xl p-1 shrink-0 shadow-inner">
+              <div className="flex items-center bg-[#070D06] border border-[#DDE6DA] rounded-2xl p-1 shrink-0 shadow-inner">
                 <button
                   type="button"
                   onClick={() => handleResetToRegionalAverage()}
                   className={`text-xs px-4 py-2 rounded-xl font-bold transition cursor-pointer flex items-center gap-1.5 ${
                     soilMode === 'average'
                       ? 'bg-[#84CC16] text-[#070B06] shadow-[0_0_12px_rgba(132,204,22,0.35)]'
-                      : 'text-white/60 hover:text-white'
+                      : 'text-[#5A6F5E] hover:text-white'
                   }`}
                 >
                   <span>Regional Average (No Card)</span>
@@ -375,7 +377,7 @@ function CropRecommendation() {
                   className={`text-xs px-4 py-2 rounded-xl font-bold transition cursor-pointer flex items-center gap-1.5 ${
                     soilMode === 'upload'
                       ? 'bg-[#84CC16] text-[#070B06] shadow-[0_0_12px_rgba(132,204,22,0.35)]'
-                      : 'text-white/60 hover:text-white'
+                      : 'text-[#5A6F5E] hover:text-white'
                   }`}
                 >
                   <ScanLine size={14} />
@@ -393,12 +395,12 @@ function CropRecommendation() {
                       <FileSearch size={16} className="text-[#84CC16]" />
                       <span>Take a photo or upload your Soil Health Card (SHC)</span>
                     </div>
-                    <p className="text-[11px] text-white/60 mt-0.5">
+                    <p className="text-[11px] text-[#5A6F5E] mt-0.5">
                       Our system reads N, P, K and pH values directly from the paper report.
                     </p>
                   </div>
                   {ocrSuccess && (
-                    <span className="text-[10px] font-bold bg-[#10B981]/20 text-[#86EFAC] border border-[#10B981]/40 px-3 py-1 rounded-full flex items-center gap-1">
+                    <span className="text-[10px] font-bold bg-[#10B981]/20 text-[#15803D] border border-[#10B981]/40 px-3 py-1 rounded-full flex items-center gap-1">
                       <Check size={12} />
                       Values Loaded
                     </span>
@@ -420,18 +422,18 @@ function CropRecommendation() {
                     <div className="text-xs font-semibold text-white">
                       {ocrFile ? ocrFile.name : 'Click to select or photograph Soil Card'}
                     </div>
-                    <p className="text-[10px] text-[#8E9B85]">JPG, PNG, or mobile camera capture</p>
+                    <p className="text-[10px] text-[#647868]">JPG, PNG, or mobile camera capture</p>
                   </div>
                 </div>
 
                 {/* Preview and OCR Trigger */}
                 {ocrPreview && (
-                  <div className="relative border border-white/10 rounded-2xl p-3 bg-[#0B1309] flex flex-col items-center">
+                  <div className="relative border border-[#E2EAE0] rounded-2xl p-3 bg-[#F7FAF5] flex flex-col items-center">
                     <div className="relative max-h-56 w-full flex items-center justify-center rounded-xl overflow-hidden">
                       <img
                         src={ocrPreview}
                         alt="Soil Card Preview"
-                        className="max-h-56 object-contain rounded-xl border border-white/10 shadow-md"
+                        className="max-h-56 object-contain rounded-xl border border-[#E2EAE0] shadow-md"
                       />
                       {ocrLoading && (
                         <LaserScannerOverlay
@@ -474,7 +476,7 @@ function CropRecommendation() {
 
             {/* In 'Regional Average' Mode: Informative Banner */}
             {soilMode === 'average' && (
-              <div className="p-3.5 bg-[#142311]/70 border border-[#84CC16]/30 rounded-2xl flex items-center justify-between text-xs text-white/80">
+              <div className="p-3.5 bg-[#EBF4E7]/70 border border-[#84CC16]/30 rounded-2xl flex items-center justify-between text-xs text-[#2D4734]">
                 <span className="flex items-center gap-2.5">
                   <span className="w-2.5 h-2.5 rounded-full bg-[#84CC16] animate-pulse" />
                   <span>
@@ -489,7 +491,7 @@ function CropRecommendation() {
 
             {/* 4 Soil Macronutrient Inputs (Always readable & editable) */}
             <div>
-              <div className="text-[11px] text-white/50 mb-2 font-medium">
+              <div className="text-[11px] text-[#647868] mb-2 font-medium">
                 Verify or edit your soil parameters before calculating:
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
@@ -499,11 +501,11 @@ function CropRecommendation() {
                     <div
                       key={f.name}
                       className={`rounded-2xl p-4 border transition-all duration-200 ${
-                        fieldError ? 'bg-red-950/40 border-red-500/50' : 'bg-[#0B1309]/80 border-white/10 hover:border-[#84CC16]/40'
+                        fieldError ? 'bg-red-950/40 border-red-500/50' : 'bg-[#F7FAF5] border-[#E2EAE0] hover:border-[#84CC16]/40'
                       }`}
                     >
-                      <label className="text-xs font-bold text-[#FDFAF2] block mb-0.5">{f.label}</label>
-                      <span className="text-[10px] text-[#8E9B85] block mb-2">{f.sub}</span>
+                      <label className="text-xs font-bold text-[#14331B] block mb-0.5">{f.label}</label>
+                      <span className="text-[10px] text-[#647868] block mb-2">{f.sub}</span>
                       <input
                         type="number"
                         step="any"
@@ -511,7 +513,7 @@ function CropRecommendation() {
                         value={form[f.name]}
                         onChange={handleChange}
                         placeholder={soilMode === 'upload' ? 'Scan to fill' : '0.0'}
-                        className="w-full bg-[#10190D] border border-white/10 rounded-xl px-3 py-1.5 text-base font-serif font-bold text-[#FDFAF2] focus:outline-none focus:ring-2 focus:ring-[#84CC16]"
+                        className="w-full bg-[#F7FAF5] border border-[#E2EAE0] rounded-xl px-3 py-1.5 text-base font-serif font-bold text-[#14331B] focus:outline-none focus:ring-2 focus:ring-[#84CC16]"
                       />
                       {fieldError && <p className="text-[10px] text-red-400 mt-1">{fieldError}</p>}
                     </div>
@@ -544,10 +546,10 @@ function CropRecommendation() {
 
         {/* --- RESULTS SECTION --- */}
         {result && (
-          <div className="pt-4 space-y-6 border-t border-white/10 agri-animate-fade-in">
+          <div className="pt-4 space-y-6 border-t border-[#E2EAE0] agri-animate-fade-in">
             <div>
               <div className="flex items-center justify-between mb-3">
-                <h3 className="text-xs font-semibold text-[#FDFAF2] uppercase tracking-wider">
+                <h3 className="text-xs font-semibold text-[#14331B] uppercase tracking-wider">
                   Ranked Crop Recommendations
                 </h3>
                 <span className="text-xs text-[#BEF264] font-semibold">Trained on 2,200 multi-district samples</span>
@@ -562,28 +564,28 @@ function CropRecommendation() {
                     className={`rounded-2xl p-5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 transition-all ${
                       i === 0
                         ? 'bg-gradient-to-r from-[#142311] to-[#1C3218] text-white shadow-[0_8px_24px_rgba(0,0,0,0.4)] border border-[#84CC16]/40'
-                        : 'bg-[#0B1309]/80 text-[#FDFAF2] border border-white/10 hover:border-white/20'
+                        : 'bg-[#F7FAF5] text-[#14331B] border border-[#E2EAE0] hover:border-[#CBD8C7]'
                     }`}
                   >
                     <div>
                       <div className="flex items-center gap-2">
                         <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md ${
-                          i === 0 ? 'bg-[#84CC16] text-[#070B06]' : 'bg-white/10 text-[#BEF264]'
+                          i === 0 ? 'bg-[#84CC16] text-[#070B06]' : 'bg-[#EBF2E8] text-[#BEF264]'
                         }`}>
                           {rankLabels[i]}
                         </span>
                       </div>
-                      <div className="text-xl font-serif font-bold capitalize mt-1.5 text-[#FDFAF2]">{s.crop}</div>
+                      <div className="text-xl font-serif font-bold capitalize mt-1.5 text-[#14331B]">{s.crop}</div>
                       {(s.water_need || s.heat_limit) && (
-                        <div className="text-xs mt-2 flex flex-wrap items-center gap-3 text-[#A3B39C]">
+                        <div className="text-xs mt-2 flex flex-wrap items-center gap-3 text-[#5A6F5E]">
                           {s.water_need && (
                             <span className="flex items-center gap-1">
-                              <Droplets size={13} className="text-[#38BDF8]" /> Water Demand: <strong className="capitalize text-[#FDFAF2]">{s.water_need}</strong>
+                              <Droplets size={13} className="text-[#38BDF8]" /> Water Demand: <strong className="capitalize text-[#14331B]">{s.water_need}</strong>
                             </span>
                           )}
                           {s.heat_limit && (
                             <span className="flex items-center gap-1">
-                              <Thermometer size={13} className="text-[#F59E0B]" /> Critical Heat Limit: <strong className="text-[#FDFAF2]">{s.heat_limit}°C</strong>
+                              <Thermometer size={13} className="text-[#F59E0B]" /> Critical Heat Limit: <strong className="text-[#14331B]">{s.heat_limit}°C</strong>
                             </span>
                           )}
                         </div>
@@ -594,7 +596,7 @@ function CropRecommendation() {
                       <div className={`text-3xl font-serif font-bold ${i === 0 ? 'text-[#84CC16]' : 'text-[#BEF264]'}`}>
                         <AnimatedCounter value={s.confidence} suffix="%" duration={1200} />
                       </div>
-                      <div className="text-[10px] text-[#8E9B85] uppercase tracking-wider">Probability Index</div>
+                      <div className="text-[10px] text-[#647868] uppercase tracking-wider">Probability Index</div>
                     </div>
                   </SpotlightCard>
                 ))}
@@ -602,11 +604,11 @@ function CropRecommendation() {
             </div>
 
             {/* Explainable AI Top Factors */}
-            <div className="bg-[#0B1309]/80 p-4.5 rounded-2xl border border-white/10">
+            <div className="bg-[#F7FAF5] p-4.5 rounded-2xl border border-[#E2EAE0]">
               <p className="text-xs font-semibold text-[#84CC16] uppercase tracking-wider mb-2">
                 Explainable AI: Key Driving Factors
               </p>
-              <ul className="text-xs text-[#D1DAC9] space-y-1.5">
+              <ul className="text-xs text-[#3D5242] space-y-1.5">
                 {result.top_factors.map((r) => (
                   <li key={r} className="flex items-center gap-2">
                     <CheckCircle2 size={14} className="text-[#84CC16] shrink-0" />
@@ -632,16 +634,16 @@ function CropRecommendation() {
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {rotationData.suggestions.map((item, idx) => (
-                    <div key={idx} className="bg-[#0B1309]/90 rounded-xl p-3.5 border border-white/10 shadow-xs">
+                    <div key={idx} className="bg-[#F7FAF5] rounded-xl p-3.5 border border-[#E2EAE0] shadow-xs">
                       <div className="flex items-center justify-between">
-                        <span className="text-sm font-bold text-[#FDFAF2]">{item.next_crop}</span>
+                        <span className="text-sm font-bold text-[#14331B]">{item.next_crop}</span>
                         {item.season && (
                           <span className="text-[10px] bg-[#84CC16]/20 text-[#BEF264] border border-[#84CC16]/30 px-2 py-0.5 rounded-full font-semibold">
                             {item.season}
                           </span>
                         )}
                       </div>
-                      <p className="text-[11px] text-[#A3B39C] mt-1.5 leading-relaxed">
+                      <p className="text-[11px] text-[#5A6F5E] mt-1.5 leading-relaxed">
                         {item.reason}
                       </p>
                     </div>
@@ -671,7 +673,7 @@ function CropRecommendation() {
                 className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 transition text-xs font-semibold ${
                   isSpeakingResult
                     ? 'bg-amber-500/20 text-amber-300 border border-amber-400/50 animate-pulse'
-                    : 'bg-[#10190D] text-[#FDFAF2] border border-white/10 hover:border-white/30'
+                    : 'bg-[#F7FAF5] text-[#14331B] border border-[#E2EAE0] hover:border-white/30'
                 }`}
               >
                 {isSpeakingResult ? <VolumeX size={15} /> : <Volume2 size={15} />}
@@ -681,7 +683,7 @@ function CropRecommendation() {
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="inline-flex items-center gap-2 bg-white/10 text-white rounded-xl px-4 py-2.5 hover:bg-white/20 transition text-xs font-semibold border border-white/15 shadow-sm"
+                className="inline-flex items-center gap-2 bg-[#EBF2E8] text-white rounded-xl px-4 py-2.5 hover:bg-white/20 transition text-xs font-semibold border border-[#DDE6DA] shadow-sm"
               >
                 <Printer size={15} />
                 <span>Print Diagnostic</span>

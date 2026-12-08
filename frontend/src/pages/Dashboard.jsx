@@ -29,6 +29,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useFarmLocation } from '../context/LocationContext';
+import { useLanguage } from '../context/LanguageContext';
 import SpotlightCard from '../components/SpotlightCard';
 import AnimatedCounter from '../components/AnimatedCounter';
 import ShinyText from '../components/ShinyText';
@@ -38,6 +39,7 @@ const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000';
 export default function Dashboard() {
   const { user, token } = useAuth();
   const { savedLocation, openLocationModal } = useFarmLocation();
+  const { t } = useLanguage();
 
   const [weatherData, setWeatherData] = useState(null);
   const [mandiHighlights, setMandiHighlights] = useState([]);
@@ -48,9 +50,9 @@ export default function Dashboard() {
   // Time-aware greeting
   const getGreeting = () => {
     const hour = new Date().getHours();
-    if (hour < 12) return 'Good morning';
-    if (hour < 17) return 'Good afternoon';
-    return 'Good evening';
+    if (hour < 12) return t.dashboard.greetingMorning;
+    if (hour < 17) return t.dashboard.greetingAfternoon;
+    return t.dashboard.greetingEvening;
   };
 
   // Maharashtra Agro-Climatic Season Info
@@ -119,7 +121,7 @@ export default function Dashboard() {
   return (
     <div className="w-full max-w-[1400px] mx-auto space-y-6 pb-16 agri-animate-fade-in font-sans">
       {/* ── 1. GREETING, REAL-TIME STATUS & FARM LOCATION ──────────────────── */}
-      <div className="agri-glass-card p-6 sm:p-7 flex flex-col md:flex-row items-start md:items-center justify-between gap-5 border border-white/10 shadow-[0_12px_40px_rgba(0,0,0,0.6)]">
+      <div className="agri-glass-card p-6 sm:p-7 flex flex-col md:flex-row items-start md:items-center justify-between gap-5 border border-[#E2EAE0] shadow-[0_12px_40px_rgba(0,0,0,0.6)]">
         <div className="flex items-start sm:items-center gap-4">
           <div className="w-13 h-13 rounded-2xl bg-[#84CC16]/20 border border-[#84CC16]/40 flex items-center justify-center text-[#BEF264] shrink-0 shadow-[0_0_20px_rgba(132,204,22,0.25)]">
             <Sprout size={28} strokeWidth={2.2} />
@@ -131,13 +133,13 @@ export default function Dashboard() {
               </h1>
               <span className="text-xl">🌱</span>
             </div>
-            <div className="flex flex-wrap items-center gap-2 text-xs text-white/60 mt-1">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-[#5A6F5E] mt-1">
               <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#84CC16]/20 text-[#BEF264] font-semibold border border-[#84CC16]/30">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#84CC16] animate-pulse" />
                 {season.name}
               </span>
               <span>•</span>
-              <span className="text-white/70">{season.sub}</span>
+              <span className="text-[#3D5242]">{season.sub}</span>
             </div>
           </div>
         </div>
@@ -145,7 +147,7 @@ export default function Dashboard() {
         {/* Location Selector */}
         <button
           onClick={openLocationModal}
-          className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-[#84CC16]/40 text-xs text-white/90 font-medium transition cursor-pointer self-start md:self-auto"
+          className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#F3F7F1] hover:bg-[#EBF2E8] border border-[#E2EAE0] hover:border-[#84CC16]/40 text-xs text-white/90 font-medium transition cursor-pointer self-start md:self-auto"
         >
           <MapPin size={15} className="text-[#84CC16] shrink-0" />
           <span className="truncate max-w-[200px]">
@@ -164,11 +166,11 @@ export default function Dashboard() {
           </div>
 
           <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-white tracking-tight leading-tight">
-            Plan your next season with data-backed accuracy.
+            {t.dashboard.heroTitle}
           </h2>
 
-          <p className="text-sm text-white/75 leading-relaxed font-normal">
-            Evaluate soil nutrients (N, P, K, pH), microclimate risks, APMC price benchmarks, and leaf diagnostics to optimize yield and minimize chemical input costs.
+          <p className="text-sm text-[#2D4734] leading-relaxed font-normal">
+            {t.dashboard.heroDesc}
           </p>
 
           <div className="flex flex-wrap items-center gap-3 pt-3">
@@ -176,24 +178,24 @@ export default function Dashboard() {
               to="/crop-recommendation"
               className="agri-btn-primary px-6 py-3 rounded-2xl text-xs sm:text-sm font-semibold transition flex items-center gap-2 shadow-lg"
             >
-              <span>Start Crop Advisor</span>
+              <span>{t.dashboard.startCropAdvisor}</span>
               <ArrowRight size={16} />
             </Link>
 
             <Link
               to="/crop-compare"
-              className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-white/10 hover:bg-white/15 text-white text-xs sm:text-sm font-semibold transition border border-white/20 backdrop-blur-sm"
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-[#EBF2E8] hover:bg-white/15 text-white text-xs sm:text-sm font-semibold transition border border-[#CBD8C7] backdrop-blur-sm"
             >
               <Scale size={16} className="text-[#BEF264]" />
-              <span>Compare 2–4 Crops</span>
+              <span>{t.dashboard.compareCrops}</span>
             </Link>
 
             <Link
               to="/soil-card-ocr"
-              className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-white/10 hover:bg-white/15 text-white text-xs sm:text-sm font-semibold transition border border-white/20 backdrop-blur-sm"
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-[#EBF2E8] hover:bg-white/15 text-white text-xs sm:text-sm font-semibold transition border border-[#CBD8C7] backdrop-blur-sm"
             >
               <FileSearch size={16} className="text-[#38BDF8]" />
-              <span>Scan Soil Card</span>
+              <span>{t.dashboard.scanSoilCard}</span>
             </Link>
           </div>
         </div>
@@ -216,12 +218,12 @@ export default function Dashboard() {
                   <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-[#84CC16]/20 text-[#BEF264] border border-[#84CC16]/30">
                     Daily Agronomy Wisdom • {dailyTip.category}
                   </span>
-                  <span className="text-xs text-[#8E9B85]">Source: {dailyTip.source}</span>
+                  <span className="text-xs text-[#647868]">Source: {dailyTip.source}</span>
                 </div>
                 <h3 className="font-serif text-base font-bold text-white mt-1">
                   {dailyTip.title}
                 </h3>
-                <p className="text-xs text-white/75 mt-1 leading-relaxed max-w-3xl">
+                <p className="text-xs text-[#2D4734] mt-1 leading-relaxed max-w-3xl">
                   {dailyTip.tip}
                 </p>
               </div>
@@ -246,7 +248,7 @@ export default function Dashboard() {
           className="p-6 flex flex-col justify-between"
         >
           <div>
-            <div className="flex items-center justify-between pb-3 border-b border-white/10 mb-4">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E2EAE0] mb-4">
               <div className="flex items-center gap-2">
                 <CloudSun size={18} className="text-[#F59E0B]" />
                 <h3 className="text-xs font-bold uppercase tracking-wider text-white">
@@ -263,7 +265,7 @@ export default function Dashboard() {
             </div>
 
             {loadingWeather ? (
-              <div className="py-8 text-center text-xs text-white/40">
+              <div className="py-8 text-center text-xs text-[#7A8B7E]">
                 <span className="w-5 h-5 border-2 border-[#84CC16]/30 border-t-[#84CC16] rounded-full animate-spin inline-block mb-2" />
                 <p>Connecting to Open-Meteo farm radar...</p>
               </div>
@@ -274,12 +276,12 @@ export default function Dashboard() {
                     <span className="text-4xl font-serif font-bold text-white">
                       {weatherData.current.temperature}°C
                     </span>
-                    <div className="text-xs text-white/60 mt-0.5">
+                    <div className="text-xs text-[#5A6F5E] mt-0.5">
                       Humidity {weatherData.current.humidity}% • Wind {Math.round(weatherData.current.wind_speed)} km/h
                     </div>
                   </div>
                   <div className="text-right">
-                    <span className="text-xs text-white/50 block">Today's Rain</span>
+                    <span className="text-xs text-[#647868] block">Today's Rain</span>
                     <span className="text-lg font-serif font-bold text-[#38BDF8]">
                       {weatherData.current.rainfall_today} mm
                     </span>
@@ -287,23 +289,23 @@ export default function Dashboard() {
                 </div>
 
                 {/* Spray Window Status */}
-                <div className="bg-white/5 border border-white/10 rounded-2xl p-3.5 flex items-start justify-between gap-3">
+                <div className="bg-[#F3F7F1] border border-[#E2EAE0] rounded-2xl p-3.5 flex items-start justify-between gap-3">
                   <div>
-                    <div className="text-[11px] uppercase tracking-wider text-white/50 font-semibold">
+                    <div className="text-[11px] uppercase tracking-wider text-[#647868] font-semibold">
                       Agro Spray Recommendation
                     </div>
                     {weatherData.advisories?.[0] ? (
-                      <p className="text-xs text-white/80 font-medium mt-1">
+                      <p className="text-xs text-[#2D4734] font-medium mt-1">
                         {weatherData.advisories[0].title}: {weatherData.advisories[0].action}
                       </p>
                     ) : (
-                      <p className="text-xs text-white/80 font-medium mt-1">
+                      <p className="text-xs text-[#2D4734] font-medium mt-1">
                         Conditions checked for spray safety
                       </p>
                     )}
                   </div>
                   {weatherData.best_spray_score >= 50 ? (
-                    <span className="text-[10px] font-bold bg-[#10B981]/20 text-[#86EFAC] border border-[#10B981]/30 px-2.5 py-1 rounded-full flex items-center gap-1 shrink-0">
+                    <span className="text-[10px] font-bold bg-[#10B981]/20 text-[#15803D] border border-[#10B981]/30 px-2.5 py-1 rounded-full flex items-center gap-1 shrink-0">
                       <CheckCircle2 size={12} />
                       Safe Today
                     </span>
@@ -316,11 +318,11 @@ export default function Dashboard() {
                 </div>
               </div>
             ) : (
-              <p className="text-xs text-white/50 py-4">Select your district to see live weather.</p>
+              <p className="text-xs text-[#647868] py-4">Select your district to see live weather.</p>
             )}
           </div>
 
-          <div className="text-[11px] text-white/40 pt-4 border-t border-white/10 mt-4 flex items-center justify-between">
+          <div className="text-[11px] text-[#7A8B7E] pt-4 border-t border-[#E2EAE0] mt-4 flex items-center justify-between">
             <span>Open-Meteo Satellite Model</span>
             <span className="text-[#84CC16]">Live Telemetry</span>
           </div>
@@ -333,7 +335,7 @@ export default function Dashboard() {
           className="p-6 flex flex-col justify-between"
         >
           <div>
-            <div className="flex items-center justify-between pb-3 border-b border-white/10 mb-4">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E2EAE0] mb-4">
               <div className="flex items-center gap-2">
                 <Store size={18} className="text-[#10B981]" />
                 <h3 className="text-xs font-bold uppercase tracking-wider text-white">
@@ -354,17 +356,17 @@ export default function Dashboard() {
                 {mandiHighlights.map((m) => (
                   <div
                     key={m.crop}
-                    className="flex items-center justify-between bg-white/5 border border-white/10 rounded-xl px-3.5 py-2.5"
+                    className="flex items-center justify-between bg-[#F3F7F1] border border-[#E2EAE0] rounded-xl px-3.5 py-2.5"
                   >
                     <div>
                       <div className="text-xs font-bold text-white capitalize">{m.crop}</div>
-                      <div className="text-[10px] text-white/50">
+                      <div className="text-[10px] text-[#647868]">
                         Top Hub: {m.top_mandis?.[0]?.market || 'Maharashtra APMC'}
                       </div>
                     </div>
                     <div className="text-right">
                       <div className="text-sm font-serif font-bold text-white">
-                        ₹{m.modal_price} <span className="text-[10px] font-sans text-white/50">/ q</span>
+                        ₹{m.modal_price} <span className="text-[10px] font-sans text-[#647868]">/ q</span>
                       </div>
                       <div className="text-[10px] font-semibold text-[#84CC16]">
                         {m.change_7d > 0 ? `+${m.change_7d}% weekly` : `${m.change_7d}%`}
@@ -374,11 +376,11 @@ export default function Dashboard() {
                 ))}
               </div>
             ) : (
-              <p className="text-xs text-white/50 py-4">Fetching current APMC market auctions...</p>
+              <p className="text-xs text-[#647868] py-4">Fetching current APMC market auctions...</p>
             )}
           </div>
 
-          <div className="text-[11px] text-white/40 pt-4 border-t border-white/10 mt-4 flex items-center justify-between">
+          <div className="text-[11px] text-[#7A8B7E] pt-4 border-t border-[#E2EAE0] mt-4 flex items-center justify-between">
             <span>Govt. MSP Benchmark</span>
             <Link to="/mandi-rates" className="text-[#84CC16] hover:underline font-semibold">
               Explore 10+ Commodities →
@@ -389,7 +391,7 @@ export default function Dashboard() {
 
       {/* ── 4. TRACKED EXPENSES QUICK BANNER (If user has logged expenses) ── */}
       {totalExpenses !== null && (
-        <div className="bg-[#142311] border border-[#84CC16]/40 rounded-3xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div className="bg-[#EBF4E7] border border-[#84CC16]/40 rounded-3xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-[#84CC16]/20 border border-[#84CC16]/30 flex items-center justify-center text-[#BEF264]">
               <IndianRupee size={20} />
@@ -406,7 +408,7 @@ export default function Dashboard() {
           <div className="flex items-center gap-2 self-end sm:self-auto">
             <Link
               to="/expenses"
-              className="text-xs bg-white/10 hover:bg-white/20 text-white font-medium px-4 py-2 rounded-xl border border-white/15 transition"
+              className="text-xs bg-[#EBF2E8] hover:bg-white/20 text-white font-medium px-4 py-2 rounded-xl border border-[#DDE6DA] transition"
             >
               Add Expense
             </Link>
@@ -424,13 +426,13 @@ export default function Dashboard() {
       <div>
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h3 className="text-xs font-bold text-[#84CC16] uppercase tracking-wider">
-              Agronomic Decision &amp; Management Engines
+            <h3 className="text-xs font-bold text-[#2F855A] uppercase tracking-wider">
+              {t.dashboard.allToolsTitle}
             </h3>
-            <p className="text-xs text-white/50">Complete suite of 18 intelligent decision engines for farmers across Maharashtra</p>
+            <p className="text-xs text-[#4A5D50]">{t.dashboard.allToolsSub}</p>
           </div>
-          <span className="text-xs font-semibold text-[#BEF264] bg-[#84CC16]/20 border border-[#84CC16]/30 px-3 py-1 rounded-full">
-            18 Engines Ready
+          <span className="text-xs font-semibold text-[#1E422B] bg-[#E6F4EA] border border-[#B7DFC3] px-3 py-1 rounded-full">
+            {t.dashboard.enginesReady}
           </span>
         </div>
 
@@ -587,11 +589,11 @@ export default function Dashboard() {
               >
                 <div>
                   <div className="flex items-center justify-between mb-3">
-                    <div className={`w-9 h-9 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center ${item.color} group-hover:scale-110 transition-transform`}>
+                    <div className={`w-9 h-9 rounded-xl bg-[#F3F7F1] border border-[#E2EAE0] flex items-center justify-center ${item.color} group-hover:scale-110 transition-transform`}>
                       <item.icon size={18} />
                     </div>
                     {item.badge && (
-                      <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-white/10 text-white/70 border border-white/10">
+                      <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-[#EBF2E8] text-[#3D5242] border border-[#E2EAE0]">
                         {item.badge}
                       </span>
                     )}
@@ -599,11 +601,11 @@ export default function Dashboard() {
                   <div className="text-sm font-bold text-white group-hover:text-[#BEF264] transition-colors">
                     {item.title}
                   </div>
-                  <div className="text-[11px] text-white/50 mt-1 line-clamp-1">
+                  <div className="text-[11px] text-[#647868] mt-1 line-clamp-1">
                     {item.desc}
                   </div>
                 </div>
-                <div className="text-[10px] text-white/40 font-bold uppercase tracking-wider mt-4 flex items-center gap-1 group-hover:text-[#84CC16] group-hover:translate-x-1 transition-all">
+                <div className="text-[10px] text-[#7A8B7E] font-bold uppercase tracking-wider mt-4 flex items-center gap-1 group-hover:text-[#84CC16] group-hover:translate-x-1 transition-all">
                   <span>Open Tool</span>
                   <span>→</span>
                 </div>

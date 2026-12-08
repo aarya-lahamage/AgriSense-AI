@@ -1,8 +1,10 @@
 import { MapPin, Navigation, RefreshCw } from 'lucide-react';
 import { useFarmLocation } from '../context/LocationContext';
+import { useLanguage } from '../context/LanguageContext';
 import SpotlightCard from './SpotlightCard';
 
 export default function LocationBar() {
+  const { t } = useLanguage();
   const {
     savedLocation,
     fetchGps,
@@ -27,13 +29,13 @@ export default function LocationBar() {
           </div>
           <div>
             <div className="text-sm font-bold text-[#FDFAF2] flex items-center gap-2">
-              <span>Set Your Farm Location</span>
-              <span className="text-[10px] font-semibold bg-[#84CC16]/20 text-[#BEF264] border border-[#84CC16]/30 px-2 py-0.5 rounded-full">
-                Required for Live Weather & Soil
+              <span>{t.location.setBannerTitle}</span>
+              <span className="text-[10px] font-semibold bg-[#E6F4EA] text-[#1E422B] border border-[#B7DFC3] px-2 py-0.5 rounded-full">
+                {t.location.setBannerBadge}
               </span>
             </div>
-            <p className="text-xs text-[#A3B39C] mt-0.5">
-              Auto-fetch hyper-local Open-Meteo weather radar, agro-spray safety windows, and district soil telemetry.
+            <p className="text-xs text-[#4A5D50] mt-0.5">
+              {t.location.setBannerDesc}
             </p>
             {error && <p role="alert" className="mt-1 text-xs text-amber-400">{error}</p>}
           </div>
@@ -78,9 +80,9 @@ export default function LocationBar() {
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#84CC16] opacity-75"></span>
               <span className="relative inline-flex rounded-full h-2 w-2 bg-[#84CC16]"></span>
             </span>
-            <span>Current Farm Location</span>
-            <span className="px-1.5 py-0.5 rounded bg-white/10 text-[9px] text-white/70">
-              {savedLocation.source === 'gps' ? 'GPS' : 'Manual'}
+            <span>{t.location.currentTitle}</span>
+            <span className="px-1.5 py-0.5 rounded bg-[#E6F4EA] text-[9px] text-[#1E422B] font-bold">
+              {savedLocation.source === 'gps' ? t.location.gpsLabel : t.location.manualLabel}
               {savedLocation.source === 'gps' && savedLocation.accuracy
                 ? ` ±${savedLocation.accuracy >= 1000 ? `${Math.round(savedLocation.accuracy / 1000)}km` : `${Math.round(savedLocation.accuracy)}m`}`
                 : ''}

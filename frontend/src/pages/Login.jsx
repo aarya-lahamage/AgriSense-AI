@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Sprout, Mail, Lock, User as UserIcon, MapPin } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import SpotlightCard from '../components/SpotlightCard';
 import ShinyText from '../components/ShinyText';
 
@@ -13,6 +14,7 @@ function Login() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const { login } = useAuth();
+  const { lang, setLang, t } = useLanguage();
   const navigate = useNavigate();
 
   const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
@@ -45,49 +47,67 @@ function Login() {
   };
 
   return (
-    <div className="min-h-screen bg-[#070B06] flex items-center justify-center px-4 relative overflow-hidden">
+    <div className="min-h-screen bg-gradient-to-br from-[#F4F8F2] via-[#E8F2E4] to-[#DCEBD5] flex items-center justify-center px-4 relative overflow-hidden">
       {/* Background ambient lighting */}
-      <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-[#84CC16]/10 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-[#10B981]/10 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-[#84CC16]/20 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-[#10B981]/15 rounded-full blur-3xl pointer-events-none" />
 
       <div className="w-full max-w-sm relative z-10 agri-animate-fade-in">
         <div className="text-center mb-8">
-          <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#1E3319] to-[#142311] border border-[#84CC16]/40 flex items-center justify-center mx-auto mb-3 shadow-[0_0_24px_rgba(132,204,22,0.3)] animate-float">
-            <Sprout size={26} strokeWidth={2} className="text-[#84CC16]" />
+          <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#1B4332] to-[#2D6A4F] border border-[#84CC16]/40 flex items-center justify-center mx-auto mb-3 shadow-[0_8px_24px_rgba(27,67,50,0.25)] animate-float">
+            <Sprout size={26} strokeWidth={2} className="text-[#BEF264]" />
           </div>
-          <h1>
-            <ShinyText text="AgriSense AI" speed={3.5} className="font-serif text-2xl sm:text-3xl font-bold" />
+          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[#14331B] tracking-tight">
+            AgriSense AI
           </h1>
-          <p className="text-xs text-[#A8B5A0] mt-1">Living Farm Intelligence &amp; Agronomic Core</p>
+          <p className="text-xs text-[#3D5A45] mt-1 font-medium">{t.login.subtitle}</p>
+          <div className="inline-flex items-center bg-white/80 backdrop-blur-md border border-[#C7D9C2] rounded-full p-0.5 text-xs font-semibold mt-3 shadow-xs">
+            {[
+              { code: 'mr', label: 'मराठी' },
+              { code: 'en', label: 'English' },
+            ].map((l) => (
+              <button
+                key={l.code}
+                type="button"
+                onClick={() => setLang(l.code)}
+                className={`px-3.5 py-1 rounded-full transition cursor-pointer ${
+                  lang === l.code ? 'bg-[#1B4332] text-white font-bold shadow-xs' : 'text-[#3D5A45] hover:text-[#14331B]'
+                }`}
+              >
+                {l.label}
+              </button>
+            ))}
+          </div>
         </div>
 
         <SpotlightCard
-          spotlightColor="rgba(132, 204, 22, 0.22)"
-          borderColor="rgba(132, 204, 22, 0.5)"
-          className="p-6 sm:p-7 space-y-5"
+          spotlightColor="rgba(132, 204, 22, 0.16)"
+          borderColor="rgba(45, 106, 79, 0.35)"
+          className="p-6 sm:p-7 !bg-white/90 !border-[#CFE0C8] shadow-[0_16px_40px_rgba(20,51,27,0.10)]"
         >
-          <div className="flex bg-[#0B1309] border border-white/10 rounded-xl p-1">
+          <div className="space-y-5">
+            <div className="flex bg-[#EEF4EB] border border-[#D2E2CC] rounded-xl p-1">
             <button
               type="button"
               onClick={() => setMode('login')}
               className={`flex-1 text-xs py-2 rounded-lg font-semibold transition cursor-pointer ${
                 mode === 'login'
-                  ? 'bg-[#84CC16] text-[#070B06] shadow-sm'
-                  : 'text-[#8E9B85] hover:text-white'
+                  ? 'bg-[#1B4332] text-white shadow-sm'
+                  : 'text-[#4A6853] hover:text-[#14331B]'
               }`}
             >
-              Log In
+              {t.login.loginTab}
             </button>
             <button
               type="button"
               onClick={() => setMode('register')}
               className={`flex-1 text-xs py-2 rounded-lg font-semibold transition cursor-pointer ${
                 mode === 'register'
-                  ? 'bg-[#84CC16] text-[#070B06] shadow-sm'
-                  : 'text-[#8E9B85] hover:text-white'
+                  ? 'bg-[#1B4332] text-white shadow-sm'
+                  : 'text-[#4A6853] hover:text-[#14331B]'
               }`}
             >
-              Register
+              {t.login.registerTab}
             </button>
           </div>
 
@@ -98,16 +118,16 @@ function Login() {
                 <input
                   type="text"
                   name="name"
-                  placeholder="Full name"
+                  placeholder={t.login.namePlaceholder}
                   value={form.name}
                   onChange={handleChange}
                   required
-                  className="w-full bg-[#10190D] border border-white/10 rounded-xl pl-10 pr-4 py-2.5 text-xs text-[#FDFAF2] placeholder-[#6B7C63] focus:outline-none focus:ring-2 focus:ring-[#84CC16]"
+                  className="w-full bg-[#F7FAF5] border border-[#D2E2CC] rounded-xl pl-10 pr-4 py-2.5 text-xs text-[#14331B] placeholder-[#6B8572] focus:outline-none focus:ring-2 focus:ring-[#2D6A4F]"
                 />
               </div>
             )}
             <div className="relative">
-              <Mail size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8E9B85]" />
+              <Mail size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#5A7A63]" />
               <input
                 type="email"
                 name="email"
@@ -115,11 +135,11 @@ function Login() {
                 value={form.email}
                 onChange={handleChange}
                 required
-                className="w-full bg-[#10190D] border border-white/10 rounded-xl pl-10 pr-4 py-2.5 text-xs text-[#FDFAF2] placeholder-[#6B7C63] focus:outline-none focus:ring-2 focus:ring-[#84CC16]"
+                className="w-full bg-[#F7FAF5] border border-[#D2E2CC] rounded-xl pl-10 pr-4 py-2.5 text-xs text-[#14331B] placeholder-[#6B8572] focus:outline-none focus:ring-2 focus:ring-[#2D6A4F]"
               />
             </div>
             <div className="relative">
-              <Lock size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8E9B85]" />
+              <Lock size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#5A7A63]" />
               <input
                 type="password"
                 name="password"
@@ -128,19 +148,19 @@ function Login() {
                 onChange={handleChange}
                 required
                 minLength={6}
-                className="w-full bg-[#10190D] border border-white/10 rounded-xl pl-10 pr-4 py-2.5 text-xs text-[#FDFAF2] placeholder-[#6B7C63] focus:outline-none focus:ring-2 focus:ring-[#84CC16]"
+                className="w-full bg-[#F7FAF5] border border-[#D2E2CC] rounded-xl pl-10 pr-4 py-2.5 text-xs text-[#14331B] placeholder-[#6B8572] focus:outline-none focus:ring-2 focus:ring-[#2D6A4F]"
               />
             </div>
             {mode === 'register' && (
               <div className="relative">
-                <MapPin size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8E9B85]" />
+                <MapPin size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#5A7A63]" />
                 <input
                   type="text"
                   name="region"
-                  placeholder="Region / District (e.g. Pune, Latur)"
+                  placeholder={t.login.regionPlaceholder}
                   value={form.region}
                   onChange={handleChange}
-                  className="w-full bg-[#10190D] border border-white/10 rounded-xl pl-10 pr-4 py-2.5 text-xs text-[#FDFAF2] placeholder-[#6B7C63] focus:outline-none focus:ring-2 focus:ring-[#84CC16]"
+                  className="w-full bg-[#F7FAF5] border border-[#D2E2CC] rounded-xl pl-10 pr-4 py-2.5 text-xs text-[#14331B] placeholder-[#6B8572] focus:outline-none focus:ring-2 focus:ring-[#2D6A4F]"
                 />
               </div>
             )}
@@ -152,9 +172,10 @@ function Login() {
               disabled={loading}
               className="w-full agri-btn-primary py-3 rounded-xl text-xs font-semibold transition disabled:opacity-50 mt-2 cursor-pointer"
             >
-              {loading ? 'Authenticating...' : mode === 'login' ? 'Enter AgriSense' : 'Create Farm Account'}
+              {loading ? t.login.authenticating : mode === 'login' ? t.login.submitLogin : t.login.submitRegister}
             </button>
           </form>
+          </div>
         </SpotlightCard>
       </div>
     </div>

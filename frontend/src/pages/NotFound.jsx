@@ -1,27 +1,24 @@
 import { Link } from 'react-router-dom';
 import { Home, ArrowLeft, Sprout } from 'lucide-react';
-import SpotlightCard from '../components/SpotlightCard';
-import ShinyText from '../components/ShinyText';
+import { useLanguage } from '../context/LanguageContext';
 
 export default function NotFound() {
+  const { t } = useLanguage();
+
   return (
     <div className="w-full max-w-xl mx-auto py-16 text-center agri-animate-fade-in">
-      <SpotlightCard
-        spotlightColor="rgba(132, 204, 22, 0.2)"
-        borderColor="rgba(132, 204, 22, 0.4)"
-        className="p-8 sm:p-12 space-y-6 border border-white/10"
-      >
-        <div className="w-16 h-16 rounded-2xl bg-[#84CC16]/20 border border-[#84CC16]/40 flex items-center justify-center text-[#BEF264] mx-auto shadow-[0_0_25px_rgba(132,204,22,0.35)]">
+      <div className="agri-glass-card p-8 sm:p-12 space-y-6">
+        <div className="w-16 h-16 rounded-2xl bg-[#E6F4EA] border border-[#B7DFC3] flex items-center justify-center text-[#1E422B] mx-auto">
           <Sprout size={32} />
         </div>
 
         <div>
-          <span className="text-4xl font-serif font-bold text-[#84CC16]">404</span>
-          <h2 className="text-xl sm:text-2xl font-serif font-bold text-[#FDFAF2] mt-2">
-            Field Not Found
+          <span className="text-4xl font-serif font-bold text-[#2F855A]">404</span>
+          <h2 className="text-xl sm:text-2xl font-serif font-bold text-[#163020] mt-2">
+            {t.common.notFoundTitle}
           </h2>
-          <p className="text-xs sm:text-sm text-[#A3B39C] mt-2 max-w-md mx-auto">
-            The page or agricultural module you are looking for has been relocated or does not exist in AgriSense AI.
+          <p className="text-xs sm:text-sm text-[#4A5D50] mt-2 max-w-md mx-auto">
+            {t.common.notFoundDesc}
           </p>
         </div>
 
@@ -31,17 +28,17 @@ export default function NotFound() {
             className="inline-flex items-center gap-2 agri-btn-primary px-5 py-2.5 rounded-xl text-xs font-semibold"
           >
             <Home size={15} />
-            <span>Back to Dashboard</span>
+            <span>{t.common.backToDashboard}</span>
           </Link>
           <button
             onClick={() => window.history.back()}
-            className="inline-flex items-center gap-2 bg-white/10 hover:bg-white/15 text-white/90 border border-white/15 px-4 py-2.5 rounded-xl text-xs font-semibold transition"
+            className="inline-flex items-center gap-2 bg-[#F4F6F0] hover:bg-[#E2E8DF] text-[#163020] border border-[#CBD5C8] px-4 py-2.5 rounded-xl text-xs font-semibold transition cursor-pointer"
           >
             <ArrowLeft size={15} />
-            <span>Go Back</span>
+            <span>{t.common.back}</span>
           </button>
         </div>
-      </SpotlightCard>
+      </div>
     </div>
   );
 }

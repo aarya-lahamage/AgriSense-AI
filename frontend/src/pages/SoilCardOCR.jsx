@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import { ScanLine, Upload, AlertTriangle, ArrowRight, CheckCircle2, Info } from 'lucide-react';
 import LaserScannerOverlay from '../components/LaserScannerOverlay';
 import AnimatedCounter from '../components/AnimatedCounter';
@@ -10,6 +11,7 @@ const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000';
 
 export default function SoilCardOCR() {
   const { token } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const [file, setFile] = useState(null);
   const [preview, setPreview] = useState(null);
@@ -48,7 +50,7 @@ export default function SoilCardOCR() {
       const data = await res.json();
       setResult(data);
     } catch (err) {
-      setError(err.message || 'Could not process Soil Health Card.');
+      setError(err.message || t.soilCardOcrPage.ocrError);
     } finally {
       setLoading(false);
     }
@@ -75,18 +77,17 @@ export default function SoilCardOCR() {
   return (
     <div className="w-full max-w-2xl mx-auto space-y-6 pb-12 agri-animate-fade-in">
       {/* Header Banner */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#0C150A] via-[#142311] to-[#1E3319] text-white p-6 sm:p-7 shadow-[0_12px_36px_rgba(0,0,0,0.5)] border border-white/10">
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#14331B] via-[#1B4332] to-[#24553F] text-white p-6 sm:p-7 shadow-[0_12px_36px_rgba(0,0,0,0.5)] border border-[#E2EAE0]">
         <div className="relative z-10">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-[#38BDF8]/20 text-[#7DD3FC] border border-[#38BDF8]/30 mb-2">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-[#38BDF8]/20 text-[#BAE6FD] border border-[#38BDF8]/30 mb-2">
             <ScanLine size={13} />
-            <ShinyText text="Computer Vision OCR Scanner" speed={4} className="text-[11px] font-semibold" />
+            <ShinyText text={t.soilCardOcrPage.badge} speed={4} className="text-[11px] font-semibold" />
           </div>
-          <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[#FDFAF2]">
-            Soil Health Card OCR Scanner
+          <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-white">
+            {t.pages.ocrTitle}
           </h2>
-          <p className="text-xs sm:text-sm text-[#A3B39C] mt-1">
-            Upload your official Soil Health Card to automatically extract pH, EC, Organic Carbon, N, P, K, Sulphur,
-            Zinc, Boron, Iron, Manganese and Copper without manual typing.
+          <p className="text-xs sm:text-sm text-[#D8F3DC] mt-1">
+            {t.pages.ocrSub}
           </p>
         </div>
       </div>
@@ -94,10 +95,10 @@ export default function SoilCardOCR() {
       <div className="agri-glass-card p-6 sm:p-7 space-y-6">
         {/* File Dropzone */}
         <div>
-          <label className="block text-xs font-semibold text-[#8E9B85] uppercase tracking-wider mb-2">
-            Upload Soil Health Card Image / Document
+          <label className="block text-xs font-semibold text-[#647868] uppercase tracking-wider mb-2">
+            {t.soilCardOcrPage.uploadLabel}
           </label>
-          <div className="border-2 border-dashed border-[#84CC16]/30 hover:border-[#84CC16]/60 bg-[#0B1309]/80 rounded-2xl p-6 text-center transition cursor-pointer relative">
+          <div className="border-2 border-dashed border-[#84CC16]/30 hover:border-[#84CC16]/60 bg-[#F7FAF5] rounded-2xl p-6 text-center transition cursor-pointer relative">
             <input
               type="file"
               accept="image/*,.pdf"
@@ -109,27 +110,27 @@ export default function SoilCardOCR() {
               <div className="w-12 h-12 rounded-2xl bg-[#84CC16]/20 text-[#BEF264] border border-[#84CC16]/30 flex items-center justify-center mx-auto shadow-xs">
                 <Upload size={22} />
               </div>
-              <div className="text-sm font-semibold text-[#FDFAF2]">
-                {file ? file.name : 'Click or drop Soil Health Card image here'}
+              <div className="text-sm font-semibold text-[#14331B]">
+                {file ? file.name : t.soilCardOcrPage.dropPrompt}
               </div>
-              <p className="text-xs text-[#8E9B85]">Supports JPG, PNG, WEBP, or scanned lab reports</p>
+              <p className="text-xs text-[#647868]">{t.soilCardOcrPage.dropHint}</p>
             </div>
           </div>
         </div>
 
         {/* Image Preview */}
         {preview && (
-          <div className="relative border border-white/10 rounded-2xl p-3 bg-[#0B1309]/90">
-            <div className="text-xs font-semibold text-[#8E9B85] mb-2 flex items-center gap-1.5">
+          <div className="relative border border-[#E2EAE0] rounded-2xl p-3 bg-[#F7FAF5]">
+            <div className="text-xs font-semibold text-[#647868] mb-2 flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping" />
-              Document Preview
+              {t.soilCardOcrPage.previewTitle}
             </div>
             <div className="relative max-h-64 flex items-center justify-center rounded-xl overflow-hidden">
-              <img src={preview} alt="Soil Card Preview" className="max-h-64 rounded-xl object-contain mx-auto shadow-md border border-white/10" />
+              <img src={preview} alt="Soil Card Preview" className="max-h-64 rounded-xl object-contain mx-auto shadow-md border border-[#E2EAE0]" />
               {loading && (
                 <LaserScannerOverlay
-                  title="SOIL CARD OCR MATRIX"
-                  subtitle="Extracting chemical parameters..."
+                  title={t.soilCardOcrPage.scannerTitle}
+                  subtitle={t.soilCardOcrPage.scannerSub}
                   laserColor="amber"
                 />
               )}
@@ -145,12 +146,12 @@ export default function SoilCardOCR() {
           {loading ? (
             <>
               <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-              <span>Scanning Text via OCR Engine...</span>
+              <span>{t.soilCardOcrPage.scanningBtn}</span>
             </>
           ) : (
             <>
               <ScanLine size={16} />
-              <span>Extract Chemical Parameters</span>
+              <span>{t.soilCardOcrPage.extractBtn}</span>
             </>
           )}
         </button>
@@ -164,46 +165,46 @@ export default function SoilCardOCR() {
 
         {/* Extracted Parameters Card */}
         {result && (
-          <div className="space-y-4 pt-4 border-t border-white/10 agri-animate-fade-in">
+          <div className="space-y-4 pt-4 border-t border-[#E2EAE0] agri-animate-fade-in">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-xs font-bold text-[#BEF264]">
                 <CheckCircle2 size={16} className="text-[#84CC16]" />
-                <span>Extracted Soil Chemistry Values</span>
+                <span>{t.soilCardOcrPage.extractedTitle}</span>
               </div>
               {!hasAnyValue && (
                 <div className="flex items-center gap-1 text-[10px] text-amber-400">
                   <Info size={12} />
-                  <span>No values detected — try a clearer image</span>
+                  <span>{t.soilCardOcrPage.noValuesDetected}</span>
                 </div>
               )}
             </div>
 
             {/* Structured Parameters Table */}
             {parametersList ? (
-              <div className="overflow-x-auto rounded-2xl border border-white/10">
+              <div className="overflow-x-auto rounded-2xl border border-[#E2EAE0]">
                 <table className="w-full text-xs">
                   <thead>
-                    <tr className="bg-white/5 border-b border-white/10">
-                      <th className="text-left px-4 py-2.5 text-[10px] font-bold uppercase tracking-wider text-[#8E9B85]">Parameter</th>
-                      <th className="text-right px-4 py-2.5 text-[10px] font-bold uppercase tracking-wider text-[#8E9B85]">Value</th>
-                      <th className="text-left px-4 py-2.5 text-[10px] font-bold uppercase tracking-wider text-[#8E9B85]">Unit</th>
+                    <tr className="bg-[#F3F7F1] border-b border-[#E2EAE0]">
+                      <th className="text-left px-4 py-2.5 text-[10px] font-bold uppercase tracking-wider text-[#647868]">{t.soilCardOcrPage.colParam}</th>
+                      <th className="text-right px-4 py-2.5 text-[10px] font-bold uppercase tracking-wider text-[#647868]">{t.soilCardOcrPage.colValue}</th>
+                      <th className="text-left px-4 py-2.5 text-[10px] font-bold uppercase tracking-wider text-[#647868]">{t.soilCardOcrPage.colUnit}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {parametersList.map((p, idx) => (
                       <tr
                         key={p.key}
-                        className={`border-b border-white/5 hover:bg-white/5 transition-colors ${idx % 2 === 0 ? 'bg-white/[0.02]' : ''}`}
+                        className={`border-b border-[#EEF2EC] hover:bg-[#F3F7F1] transition-colors ${idx % 2 === 0 ? 'bg-white/[0.02]' : ''}`}
                       >
-                        <td className="px-4 py-2.5 font-semibold text-[#FDFAF2]">{p.name}</td>
-                        <td className="px-4 py-2.5 text-right font-serif font-bold text-[#FDFAF2]">
+                        <td className="px-4 py-2.5 font-semibold text-[#14331B]">{p.name}</td>
+                        <td className="px-4 py-2.5 text-right font-serif font-bold text-[#14331B]">
                           {p.value !== null && p.value !== undefined ? (
                             <AnimatedCounter value={p.value} decimals={p.value % 1 !== 0 ? 2 : 0} duration={800} />
                           ) : (
-                            <span className="text-[#8E9B85] font-sans text-[10px]">Not detected</span>
+                            <span className="text-[#647868] font-sans text-[10px]">{t.soilCardOcrPage.notDetected}</span>
                           )}
                         </td>
-                        <td className="px-4 py-2.5 text-[#8E9B85]">{p.unit}</td>
+                        <td className="px-4 py-2.5 text-[#647868]">{p.unit}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -213,21 +214,21 @@ export default function SoilCardOCR() {
               /* Fallback: legacy 4-card grid for old response format */
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
                 {[
-                  { label: 'Nitrogen (N)', val: result.N, unit: 'kg/ha', decimals: 0 },
-                  { label: 'Phosphorus (P)', val: result.P, unit: 'kg/ha', decimals: 0 },
-                  { label: 'Potassium (K)', val: result.K, unit: 'kg/ha', decimals: 0 },
-                  { label: 'pH Reading', val: result.pH, unit: 'pH', decimals: 1 },
+                  { label: t.soilCardOcrPage.labelN, val: result.N, unit: 'kg/ha', decimals: 0 },
+                  { label: t.soilCardOcrPage.labelP, val: result.P, unit: 'kg/ha', decimals: 0 },
+                  { label: t.soilCardOcrPage.labelK, val: result.K, unit: 'kg/ha', decimals: 0 },
+                  { label: t.soilCardOcrPage.labelPh, val: result.pH, unit: 'pH', decimals: 1 },
                 ].map((p) => (
-                  <div key={p.label} className="bg-[#0B1309]/80 p-3.5 rounded-2xl border border-white/10 hover:border-lime-500/30 transition-colors">
-                    <div className="text-[10px] text-[#8E9B85] uppercase font-semibold">{p.label}</div>
-                    <div className="text-xl font-serif font-bold text-[#FDFAF2] mt-1">
+                  <div key={p.label} className="bg-[#F7FAF5] p-3.5 rounded-2xl border border-[#E2EAE0] hover:border-lime-500/30 transition-colors">
+                    <div className="text-[10px] text-[#647868] uppercase font-semibold">{p.label}</div>
+                    <div className="text-xl font-serif font-bold text-[#14331B] mt-1">
                       {p.val !== null && p.val !== undefined ? (
                         <AnimatedCounter value={p.val} decimals={p.decimals} duration={1000} />
                       ) : (
-                        <span className="text-[#8E9B85] text-sm">Not found</span>
+                        <span className="text-[#647868] text-sm">{t.soilCardOcrPage.notFound}</span>
                       )}
                     </div>
-                    <div className="text-[10px] text-[#8E9B85] mt-0.5">{p.unit}</div>
+                    <div className="text-[10px] text-[#647868] mt-0.5">{p.unit}</div>
                   </div>
                 ))}
               </div>
@@ -235,9 +236,9 @@ export default function SoilCardOCR() {
 
             <button
               onClick={handleTransferToAdvisor}
-              className="w-full inline-flex items-center justify-center gap-2 bg-[#142311] hover:bg-[#1E3319] active:scale-[0.99] text-[#BEF264] border border-[#84CC16]/40 font-semibold text-xs py-3.5 rounded-2xl transition shadow-sm cursor-pointer"
+              className="w-full inline-flex items-center justify-center gap-2 bg-[#EBF4E7] hover:bg-[#1E3319] active:scale-[0.99] text-[#BEF264] border border-[#84CC16]/40 font-semibold text-xs py-3.5 rounded-2xl transition shadow-sm cursor-pointer"
             >
-              <span>Auto-Fill into Crop Advisor &amp; Recommend Crops</span>
+              <span>{t.soilCardOcrPage.transferBtn}</span>
               <ArrowRight size={14} />
             </button>
           </div>

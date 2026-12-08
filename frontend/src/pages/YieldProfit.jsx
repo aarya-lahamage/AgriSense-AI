@@ -143,16 +143,16 @@ function YieldProfit() {
   return (
     <div className="w-full max-w-2xl mx-auto space-y-6 pb-12 agri-animate-fade-in">
       {/* Header Banner */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#0C150A] via-[#142311] to-[#1E3319] text-white p-6 sm:p-7 shadow-[0_12px_36px_rgba(0,0,0,0.5)] border border-white/10">
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#14331B] via-[#1B4332] to-[#24553F] text-white p-6 sm:p-7 shadow-[0_12px_36px_rgba(0,0,0,0.5)] border border-[#E2EAE0]">
         <div className="relative z-10">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-[#84CC16]/20 text-[#BEF264] border border-[#84CC16]/30 mb-2">
             <TrendingUp size={13} />
             <ShinyText text="Economic Forecasting & Harvest Analytics" speed={4} className="text-[11px] font-semibold" />
           </div>
-          <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[#FDFAF2]">
+          <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-white">
             Yield &amp; Profit Prediction
           </h2>
-          <p className="text-xs sm:text-sm text-[#A3B39C] mt-1">
+          <p className="text-xs sm:text-sm text-[#D8F3DC] mt-1">
             Estimate expected crop yield and seasonal net profit using regional climate modeling and production economics.
           </p>
         </div>
@@ -170,14 +170,14 @@ function YieldProfit() {
               name="crop"
               value={form.crop}
               onChange={handleChange}
-              className="w-full bg-[#10190D] border border-white/10 rounded-xl px-4 py-3 text-sm text-[#FDFAF2] focus:outline-none focus:ring-2 focus:ring-[#84CC16]"
+              className="w-full bg-[#F7FAF5] border border-[#E2EAE0] rounded-xl px-4 py-3 text-sm text-[#14331B] focus:outline-none focus:ring-2 focus:ring-[#84CC16]"
             >
-              <option value="" className="bg-[#10190D]">Select crop</option>
-              {crops.map((c) => <option key={c} value={c} className="bg-[#10190D]">{c}</option>)}
+              <option value="" className="bg-[#F7FAF5]">Select crop</option>
+              {crops.map((c) => <option key={c} value={c} className="bg-[#F7FAF5]">{c}</option>)}
             </select>
           </div>
 
-          <div className="h-px bg-white/10" />
+          <div className="h-px bg-[#EBF2E8]" />
 
           {/* --- SEASONAL CLIMATE --- */}
           <div>
@@ -195,7 +195,7 @@ function YieldProfit() {
                 {resolving ? 'Fetching...' : 'Get estimate for my area'}
               </button>
             </div>
-            <p className="text-xs text-[#8E9B85] mb-3.5">
+            <p className="text-xs text-[#647868] mb-3.5">
               Expected rainfall and temperature for the full growing season.
             </p>
             {locError && <p className="text-red-400 text-xs mb-2">{locError}</p>}
@@ -207,13 +207,13 @@ function YieldProfit() {
                   <div
                     key={f.name}
                     className={`rounded-2xl p-4 border transition ${
-                      fieldError ? 'bg-red-950/40 border-red-500/50' : 'bg-[#0B1309]/80 border-white/10 hover:border-white/20'
+                      fieldError ? 'bg-red-950/40 border-red-500/50' : 'bg-[#F7FAF5] border-[#E2EAE0] hover:border-[#CBD8C7]'
                     }`}
                   >
-                    <div className="w-7 h-7 rounded-lg bg-white/5 flex items-center justify-center mb-2 border border-white/10 text-[#F59E0B]">
+                    <div className="w-7 h-7 rounded-lg bg-[#F3F7F1] flex items-center justify-center mb-2 border border-[#E2EAE0] text-[#F59E0B]">
                       <f.icon size={14} strokeWidth={1.8} />
                     </div>
-                    <label className="text-[10px] text-[#8E9B85] block leading-tight mb-1">{f.label}</label>
+                    <label className="text-[10px] text-[#647868] block leading-tight mb-1">{f.label}</label>
                     <div className="flex items-baseline gap-1">
                       <input
                         type="number"
@@ -221,9 +221,9 @@ function YieldProfit() {
                         name={f.name}
                         value={form[f.name]}
                         onChange={handleChange}
-                        className="w-full bg-transparent text-base font-serif font-bold text-[#FDFAF2] focus:outline-none min-w-0"
+                        className="w-full bg-transparent text-base font-serif font-bold text-[#14331B] focus:outline-none min-w-0"
                       />
-                      <span className="text-[10px] text-[#6B7C63] shrink-0 font-medium">{f.unit}</span>
+                      <span className="text-[10px] text-[#6D8071] shrink-0 font-medium">{f.unit}</span>
                     </div>
                     {fieldError && <p className="text-[10px] text-red-400 mt-1">{fieldError}</p>}
                   </div>
@@ -232,14 +232,14 @@ function YieldProfit() {
             </div>
           </div>
 
-          <div className="h-px bg-white/10" />
+          <div className="h-px bg-[#EBF2E8]" />
 
           {/* --- BUSINESS INPUTS --- */}
           <div>
             <h3 className="text-xs font-semibold text-[#84CC16] uppercase tracking-wider mb-1">
               Farm &amp; Market Details
             </h3>
-            <p className="text-xs text-[#8E9B85] mb-3.5">
+            <p className="text-xs text-[#647868] mb-3.5">
               Used to calculate your total production and estimated profit.
             </p>
             <div className="grid grid-cols-2 gap-3 mb-3">
@@ -249,13 +249,13 @@ function YieldProfit() {
                   <div
                     key={f.name}
                     className={`rounded-2xl p-4 border transition ${
-                      fieldError ? 'bg-red-950/40 border-red-500/50' : 'bg-[#0B1309]/80 border-white/10 hover:border-white/20'
+                      fieldError ? 'bg-red-950/40 border-red-500/50' : 'bg-[#F7FAF5] border-[#E2EAE0] hover:border-[#CBD8C7]'
                     }`}
                   >
-                    <div className="w-7 h-7 rounded-lg bg-white/5 flex items-center justify-center mb-2 border border-white/10 text-[#84CC16]">
+                    <div className="w-7 h-7 rounded-lg bg-[#F3F7F1] flex items-center justify-center mb-2 border border-[#E2EAE0] text-[#84CC16]">
                       <f.icon size={14} strokeWidth={1.8} />
                     </div>
-                    <label className="text-[10px] text-[#8E9B85] block leading-tight mb-1">{f.label}</label>
+                    <label className="text-[10px] text-[#647868] block leading-tight mb-1">{f.label}</label>
                     <div className="flex items-baseline gap-1">
                       <input
                         type="number"
@@ -263,20 +263,20 @@ function YieldProfit() {
                         name={f.name}
                         value={form[f.name]}
                         onChange={handleChange}
-                        className="w-full bg-transparent text-base font-serif font-bold text-[#FDFAF2] focus:outline-none min-w-0"
+                        className="w-full bg-transparent text-base font-serif font-bold text-[#14331B] focus:outline-none min-w-0"
                       />
-                      <span className="text-[10px] text-[#6B7C63] shrink-0 font-medium">{f.unit}</span>
+                      <span className="text-[10px] text-[#6D8071] shrink-0 font-medium">{f.unit}</span>
                     </div>
                     {fieldError && <p className="text-[10px] text-red-400 mt-1">{fieldError}</p>}
                   </div>
                 );
               })}
             </div>
-            <div className={`rounded-2xl p-4 border transition ${getError('cultivation_cost', form.cultivation_cost) ? 'bg-red-950/40 border-red-500/50' : 'bg-[#0B1309]/80 border-white/10 hover:border-white/20'}`}>
-              <div className="w-7 h-7 rounded-lg bg-white/5 flex items-center justify-center mb-2 border border-white/10 text-[#84CC16]">
+            <div className={`rounded-2xl p-4 border transition ${getError('cultivation_cost', form.cultivation_cost) ? 'bg-red-950/40 border-red-500/50' : 'bg-[#F7FAF5] border-[#E2EAE0] hover:border-[#CBD8C7]'}`}>
+              <div className="w-7 h-7 rounded-lg bg-[#F3F7F1] flex items-center justify-center mb-2 border border-[#E2EAE0] text-[#84CC16]">
                 <Wallet size={14} strokeWidth={1.8} />
               </div>
-              <label className="text-[10px] text-[#8E9B85] block leading-tight mb-1">
+              <label className="text-[10px] text-[#647868] block leading-tight mb-1">
                 Total Cultivation Cost (seeds, labor, fertilizer, machinery)
               </label>
               <div className="flex items-baseline gap-1">
@@ -286,9 +286,9 @@ function YieldProfit() {
                   name="cultivation_cost"
                   value={form.cultivation_cost}
                   onChange={handleChange}
-                  className="w-full bg-transparent text-base font-serif font-bold text-[#FDFAF2] focus:outline-none min-w-0"
+                  className="w-full bg-transparent text-base font-serif font-bold text-[#14331B] focus:outline-none min-w-0"
                 />
-                <span className="text-[10px] text-[#6B7C63] shrink-0 font-medium">₹ total</span>
+                <span className="text-[10px] text-[#6D8071] shrink-0 font-medium">₹ total</span>
               </div>
               {getError('cultivation_cost', form.cultivation_cost) && (
                 <p className="text-[10px] text-red-400 mt-1">{getError('cultivation_cost', form.cultivation_cost)}</p>
@@ -318,14 +318,14 @@ function YieldProfit() {
               borderColor="rgba(132, 204, 22, 0.5)"
               className="rounded-2xl p-5 bg-gradient-to-r from-[#142311] to-[#1C3218] text-white shadow-lg border border-[#84CC16]/40 flex items-center gap-4"
             >
-              <div className="w-12 h-12 rounded-xl bg-white/10 flex items-center justify-center shrink-0 border border-white/15">
+              <div className="w-12 h-12 rounded-xl bg-[#EBF2E8] flex items-center justify-center shrink-0 border border-[#DDE6DA]">
                 <TrendingUp size={22} strokeWidth={1.8} className="text-[#84CC16]" />
               </div>
               <div>
                 <div className="text-[11px] text-[#BEF264] uppercase tracking-wide">Predicted Yield</div>
-                <div className="text-2xl font-serif font-bold text-[#FDFAF2] mt-0.5">
+                <div className="text-2xl font-serif font-bold text-[#14331B] mt-0.5">
                   <AnimatedCounter value={result.predicted_yield_tonnes_per_ha} decimals={2} duration={1000} />{' '}
-                  <span className="text-sm font-sans font-normal text-[#A3B39C]">tonnes / hectare</span>
+                  <span className="text-sm font-sans font-normal text-[#5A6F5E]">tonnes / hectare</span>
                 </div>
               </div>
             </SpotlightCard>
@@ -334,21 +334,21 @@ function YieldProfit() {
               <SpotlightCard
                 spotlightColor="rgba(132, 204, 22, 0.14)"
                 borderColor="rgba(132, 204, 22, 0.3)"
-                className="bg-[#0B1309]/80 rounded-2xl p-4 border border-white/10"
+                className="bg-[#F7FAF5] rounded-2xl p-4 border border-[#E2EAE0]"
               >
-                <div className="text-[10px] text-[#8E9B85] uppercase tracking-wider">Total Production</div>
-                <div className="text-lg font-serif font-bold text-[#FDFAF2] mt-0.5">
+                <div className="text-[10px] text-[#647868] uppercase tracking-wider">Total Production</div>
+                <div className="text-lg font-serif font-bold text-[#14331B] mt-0.5">
                   <AnimatedCounter value={result.profit.total_production_tonnes} decimals={2} duration={1000} />{' '}
-                  <span className="text-xs font-sans font-normal text-[#8E9B85]">tonnes</span>
+                  <span className="text-xs font-sans font-normal text-[#647868]">tonnes</span>
                 </div>
               </SpotlightCard>
               <SpotlightCard
                 spotlightColor="rgba(56, 189, 248, 0.14)"
                 borderColor="rgba(56, 189, 248, 0.3)"
-                className="bg-[#0B1309]/80 rounded-2xl p-4 border border-white/10"
+                className="bg-[#F7FAF5] rounded-2xl p-4 border border-[#E2EAE0]"
               >
-                <div className="text-[10px] text-[#8E9B85] uppercase tracking-wider">Est. Gross Revenue</div>
-                <div className="text-lg font-serif font-bold text-[#FDFAF2] mt-0.5">
+                <div className="text-[10px] text-[#647868] uppercase tracking-wider">Est. Gross Revenue</div>
+                <div className="text-lg font-serif font-bold text-[#14331B] mt-0.5">
                   <AnimatedCounter value={result.profit.estimated_revenue} prefix="₹" duration={1200} />
                 </div>
               </SpotlightCard>
@@ -371,13 +371,13 @@ function YieldProfit() {
               </div>
             </SpotlightCard>
 
-            <p className="text-[11px] text-[#8E9B85] leading-relaxed">{result.disclaimer}</p>
+            <p className="text-[11px] text-[#647868] leading-relaxed">{result.disclaimer}</p>
 
             <div className="mt-4 flex flex-wrap items-center gap-3 no-print">
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="inline-flex items-center gap-2 bg-white/10 text-white rounded-xl px-4 py-2 hover:bg-white/20 transition-colors text-xs font-semibold border border-white/15 cursor-pointer"
+                className="inline-flex items-center gap-2 bg-[#EBF2E8] text-white rounded-xl px-4 py-2 hover:bg-white/20 transition-colors text-xs font-semibold border border-[#DDE6DA] cursor-pointer"
               >
                 <Printer size={15} />
                 <span>Print / Save</span>

@@ -953,22 +953,32 @@ async def predict_disease_endpoint(
     crop: Optional[str] = "general",
     current_user: dict = Depends(get_current_user_optional)
 ):
-    """Diagnose crop leaf diseases from image with chemical & organic remedies."""
+    """Diagnose crop leaf diseases from image with validation and chemical/organic remedies."""
     try:
+        if file.content_type and not file.content_type.startswith("image/"):
+            raise HTTPException(
+                status_code=400,
+                detail="Unsupported file format. Please upload a JPG, PNG, or WEBP leaf image.",
+            )
         content = await file.read()
-        if len(content) > 10 * 1024 * 1024:
-            raise HTTPException(status_code=400, detail="Image too large. Maximum allowed size is 10 MB.")
         if not content:
             raise HTTPException(status_code=400, detail="Uploaded image is empty.")
+        if len(content) > 10 * 1024 * 1024:
+            raise HTTPException(status_code=400, detail="Image too large. Maximum allowed size is 10 MB.")
         res = disease_service.analyze_leaf_image(content, crop=crop)
-        if current_user and not res.get("is_healthy"):
+        if current_user and res.get("valid") and not res.get("is_healthy") and res.get("disease_name"):
             summary = f"Detected {res['disease_name']} on {res['crop']} ({res['severity']})"
             auth_service.save_prediction(current_user["id"], "disease", summary)
         return res
+    except HTTPException:
+        raise
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Diagnostic processing failed: {str(e)}")
+    except Exception:
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to process the uploaded image right now. Please try another clear leaf photo.",
+        )
 
 
 # ═════════════════════════════════════════════════════════════════

@@ -134,8 +134,8 @@ function Profile() {
               {user?.name?.charAt(0).toUpperCase() || '?'}
             </div>
             <div>
-              <h2 className="text-xl font-serif font-bold text-[#FDFAF2]">{user?.name || 'Farmer'}</h2>
-              <div className="text-xs text-[#8E9B85] flex items-center gap-1.5 mt-0.5">
+              <h2 className="text-xl font-serif font-bold text-[#14331B]">{user?.name || 'Farmer'}</h2>
+              <div className="text-xs text-[#647868] flex items-center gap-1.5 mt-0.5">
                 <Mail size={13} />
                 <span>{user?.email}</span>
               </div>
@@ -149,7 +149,7 @@ function Profile() {
           {!editing && (
             <button
               onClick={handleStartEdit}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold bg-[#10190D] hover:bg-[#1C2B18] text-[#FDFAF2] px-3.5 py-2 rounded-xl border border-white/15 transition cursor-pointer"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold bg-[#F7FAF5] hover:bg-[#1C2B18] text-[#14331B] px-3.5 py-2 rounded-xl border border-[#DDE6DA] transition cursor-pointer"
             >
               <Pencil size={13} />
               <span>Edit Profile</span>
@@ -159,26 +159,26 @@ function Profile() {
 
         {/* Edit Profile Form */}
         {editing && (
-          <form onSubmit={handleSaveProfile} className="bg-[#0B1309]/90 p-4.5 rounded-2xl border border-white/10 space-y-3.5">
+          <form onSubmit={handleSaveProfile} className="bg-[#F7FAF5] p-4.5 rounded-2xl border border-[#E2EAE0] space-y-3.5">
             <div className="text-xs font-bold text-[#84CC16] uppercase tracking-wider">Edit Account Details</div>
             {editError && <p className="text-xs text-red-400">{editError}</p>}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] font-semibold text-[#8E9B85] mb-1">Full Name</label>
+                <label className="block text-[11px] font-semibold text-[#647868] mb-1">Full Name</label>
                 <input
                   type="text"
                   value={editName}
                   onChange={(e) => setEditName(e.target.value)}
-                  className="w-full bg-[#10190D] border border-white/10 rounded-xl px-3 py-2 text-xs font-semibold text-[#FDFAF2] focus:outline-none focus:ring-2 focus:ring-[#84CC16]"
+                  className="w-full bg-[#F7FAF5] border border-[#E2EAE0] rounded-xl px-3 py-2 text-xs font-semibold text-[#14331B] focus:outline-none focus:ring-2 focus:ring-[#84CC16]"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-[#8E9B85] mb-1">Farming Region / District</label>
+                <label className="block text-[11px] font-semibold text-[#647868] mb-1">Farming Region / District</label>
                 <input
                   type="text"
                   value={editRegion}
                   onChange={(e) => setEditRegion(e.target.value)}
-                  className="w-full bg-[#10190D] border border-white/10 rounded-xl px-3 py-2 text-xs font-semibold text-[#FDFAF2] focus:outline-none focus:ring-2 focus:ring-[#84CC16]"
+                  className="w-full bg-[#F7FAF5] border border-[#E2EAE0] rounded-xl px-3 py-2 text-xs font-semibold text-[#14331B] focus:outline-none focus:ring-2 focus:ring-[#84CC16]"
                 />
               </div>
             </div>
@@ -186,7 +186,7 @@ function Profile() {
               <button
                 type="button"
                 onClick={handleCancelEdit}
-                className="px-3.5 py-1.5 rounded-xl border border-white/15 text-xs font-semibold text-[#8E9B85] hover:bg-white/10 transition cursor-pointer"
+                className="px-3.5 py-1.5 rounded-xl border border-[#DDE6DA] text-xs font-semibold text-[#647868] hover:bg-[#EBF2E8] transition cursor-pointer"
               >
                 Cancel
               </button>
@@ -201,8 +201,8 @@ function Profile() {
           </form>
         )}
 
-        <div className="pt-2 flex justify-between items-center border-t border-white/10">
-          <span className="text-xs text-[#8E9B85]">Registered Account • AgriSense 2.0</span>
+        <div className="pt-2 flex justify-between items-center border-t border-[#E2EAE0]">
+          <span className="text-xs text-[#647868]">Registered Account • AgriSense 2.0</span>
           <button
             onClick={handleLogout}
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#F87171] hover:bg-red-950/40 border border-transparent hover:border-red-500/30 px-3.5 py-2 rounded-xl transition cursor-pointer"
@@ -215,10 +215,10 @@ function Profile() {
 
       {/* Prediction History Stream */}
       <div className="agri-glass-card p-6 sm:p-8 space-y-4">
-        <div className="flex items-center justify-between pb-2 border-b border-white/10">
+        <div className="flex items-center justify-between pb-2 border-b border-[#E2EAE0]">
           <div>
-            <h3 className="text-sm font-serif font-bold text-[#FDFAF2]">Diagnostic &amp; Prediction Logs</h3>
-            <p className="text-xs text-[#8E9B85]">Recent actions and ML recommendations associated with your farm</p>
+            <h3 className="text-sm font-serif font-bold text-[#14331B]">Diagnostic &amp; Prediction Logs</h3>
+            <p className="text-xs text-[#647868]">Recent actions and ML recommendations associated with your farm</p>
           </div>
 
           {history.length > 0 && (
@@ -234,9 +234,9 @@ function Profile() {
         </div>
 
         {loadingHistory ? (
-          <div className="py-8 text-center text-xs text-[#8E9B85]">Loading prediction activity...</div>
+          <div className="py-8 text-center text-xs text-[#647868]">Loading prediction activity...</div>
         ) : history.length === 0 ? (
-          <div className="py-8 text-center text-xs text-[#8E9B85]">No recorded predictions yet. Run your first crop recommendation or leaf scan.</div>
+          <div className="py-8 text-center text-xs text-[#647868]">No recorded predictions yet. Run your first crop recommendation or leaf scan.</div>
         ) : (
           <div className="space-y-2.5">
             {history.map((item) => {
@@ -244,20 +244,20 @@ function Profile() {
               return (
                 <div
                   key={item.id}
-                  className="bg-[#0B1309]/80 p-3.5 rounded-2xl border border-white/10 flex items-start gap-3 hover:border-white/20 transition"
+                  className="bg-[#F7FAF5] p-3.5 rounded-2xl border border-[#E2EAE0] flex items-start gap-3 hover:border-[#CBD8C7] transition"
                 >
                   <div className="w-8 h-8 rounded-xl bg-[#84CC16]/20 text-[#BEF264] border border-[#84CC16]/30 flex items-center justify-center shrink-0 mt-0.5">
                     <Icon size={16} />
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-[#FDFAF2] capitalize">{item.module} Diagnostic</span>
-                      <span className="text-[10px] text-[#8E9B85] flex items-center gap-1 shrink-0">
+                      <span className="text-xs font-bold text-[#14331B] capitalize">{item.module} Diagnostic</span>
+                      <span className="text-[10px] text-[#647868] flex items-center gap-1 shrink-0">
                         <Clock size={11} />
                         {timeAgo(item.created_at)}
                       </span>
                     </div>
-                    <p className="text-xs text-[#A3B39C] mt-1 leading-relaxed truncate">{item.summary}</p>
+                    <p className="text-xs text-[#5A6F5E] mt-1 leading-relaxed truncate">{item.summary}</p>
                   </div>
                 </div>
               );

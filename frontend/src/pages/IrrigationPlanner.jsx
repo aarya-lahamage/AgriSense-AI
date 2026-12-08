@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Droplets, Gauge, Zap, Calendar, ArrowRight, RefreshCw, AlertCircle, CheckCircle2, Waves, Sparkles, Sprout } from 'lucide-react';
 import { useFarmLocation } from '../context/LocationContext';
+import { useLanguage } from '../context/LanguageContext';
 import SpotlightCard from '../components/SpotlightCard';
 import ShinyText from '../components/ShinyText';
 import AnimatedCounter from '../components/AnimatedCounter';
@@ -9,6 +10,7 @@ const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000';
 
 export default function IrrigationPlanner() {
   const { savedLocation } = useFarmLocation();
+  const { t } = useLanguage();
 
   const [meta, setMeta] = useState({ crops: [], soils: [], methods: [] });
   const [form, setForm] = useState({
@@ -74,11 +76,11 @@ export default function IrrigationPlanner() {
         }),
       });
 
-      if (!res.ok) throw new Error('Failed to calculate irrigation schedule');
+      if (!res.ok) throw new Error(t.irrigationPlannerPage.calcError);
       const data = await res.json();
       setResult(data);
     } catch (err) {
-      setError(err.message || 'Something went wrong');
+      setError(err.message || t.irrigationPlannerPage.genericError);
     } finally {
       setLoading(false);
     }
@@ -94,17 +96,17 @@ export default function IrrigationPlanner() {
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-12">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/10 pb-5">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#E2EAE0] pb-5">
         <div>
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#84CC16]">
             <Droplets size={15} />
-            <span>Smart Water Budgeting & FAO-56 Engine</span>
+            <span>{t.irrigationPlannerPage.badge}</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-serif font-bold text-white mt-1 flex items-center gap-2">
-            Precision Irrigation Planner
+            {t.pages.irrigationTitle}
           </h1>
-          <p className="text-xs sm:text-sm text-white/60 mt-1">
-            Calculates exact daily crop water requirement (ETc), pump operating hours, and power savings based on live climate and soil dynamics.
+          <p className="text-xs sm:text-sm text-[#D8F3DC] mt-1">
+            {t.pages.irrigationSub}
           </p>
         </div>
 
@@ -112,10 +114,10 @@ export default function IrrigationPlanner() {
           <button
             onClick={handleAutoFillWeather}
             type="button"
-            className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/5 border border-white/10 hover:border-[#84CC16]/40 text-xs text-white/80 hover:text-white transition cursor-pointer self-start md:self-auto"
+            className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#F3F7F1] border border-[#E2EAE0] hover:border-[#84CC16]/40 text-xs text-[#2D4734] hover:text-white transition cursor-pointer self-start md:self-auto"
           >
             <RefreshCw size={13} className="text-[#84CC16]" />
-            <span>Sync Live Weather ({savedLocation.name})</span>
+            <span>{t.irrigationPlannerPage.syncWeather.replace('{location}', savedLocation.name)}</span>
           </button>
         )}
       </div>
@@ -123,20 +125,20 @@ export default function IrrigationPlanner() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Input Parameters Card */}
         <div className="lg:col-span-5 space-y-5">
-          <SpotlightCard className="p-5 sm:p-6 bg-[#0E170D]/90 border border-white/10 rounded-2xl">
+          <SpotlightCard className="p-5 sm:p-6 bg-white border border-[#E2EAE0] rounded-2xl">
             <h2 className="text-base font-semibold text-white mb-4 flex items-center gap-2">
               <Gauge size={18} className="text-[#84CC16]" />
-              <span>Farm Parameters</span>
+              <span>{t.irrigationPlannerPage.farmParams}</span>
             </h2>
 
             <form onSubmit={handleCalculate} className="space-y-4">
               {/* Crop Selector */}
               <div>
-                <label className="block text-xs font-medium text-white/70 mb-1.5">Target Crop</label>
+                <label className="block text-xs font-medium text-[#3D5242] mb-1.5">{t.irrigationPlannerPage.targetCrop}</label>
                 <select
                   value={form.crop}
                   onChange={(e) => setForm({ ...form, crop: e.target.value })}
-                  className="w-full bg-[#142312] border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-[#84CC16]/60 transition"
+                  className="w-full bg-[#F7FAF5] border border-[#E2EAE0] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-[#84CC16]/60 transition"
                 >
                   {meta.crops.map((c) => (
                     <option key={c.key} value={c.key}>
@@ -149,39 +151,39 @@ export default function IrrigationPlanner() {
               {/* Growth Stage & Area */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-white/70 mb-1.5">Growth Stage</label>
+                  <label className="block text-xs font-medium text-[#3D5242] mb-1.5">{t.irrigationPlannerPage.growthStage}</label>
                   <select
                     value={form.stage}
                     onChange={(e) => setForm({ ...form, stage: e.target.value })}
-                    className="w-full bg-[#142312] border border-white/10 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-[#84CC16]/60 transition capitalize"
+                    className="w-full bg-[#F7FAF5] border border-[#E2EAE0] rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-[#84CC16]/60 transition capitalize"
                   >
-                    <option value="initial">Initial / Seedling</option>
-                    <option value="development">Vegetative Dev.</option>
-                    <option value="mid">Mid-Season (Bloom/Fruit)</option>
-                    <option value="late">Late Season / Maturity</option>
+                    <option value="initial">{t.irrigationPlannerPage.stageInitial}</option>
+                    <option value="development">{t.irrigationPlannerPage.stageDev}</option>
+                    <option value="mid">{t.irrigationPlannerPage.stageMid}</option>
+                    <option value="late">{t.irrigationPlannerPage.stageLate}</option>
                   </select>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-white/70 mb-1.5">Land Area (Acres)</label>
+                  <label className="block text-xs font-medium text-[#3D5242] mb-1.5">{t.irrigationPlannerPage.landArea}</label>
                   <input
                     type="number"
                     step="0.1"
                     min="0.1"
                     value={form.area_acres}
                     onChange={(e) => setForm({ ...form, area_acres: e.target.value })}
-                    className="w-full bg-[#142312] border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#84CC16]/60 transition"
+                    className="w-full bg-[#F7FAF5] border border-[#E2EAE0] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#84CC16]/60 transition"
                   />
                 </div>
               </div>
 
               {/* Soil Type */}
               <div>
-                <label className="block text-xs font-medium text-white/70 mb-1.5">Soil Classification</label>
+                <label className="block text-xs font-medium text-[#3D5242] mb-1.5">{t.irrigationPlannerPage.soilClass}</label>
                 <select
                   value={form.soil_type}
                   onChange={(e) => setForm({ ...form, soil_type: e.target.value })}
-                  className="w-full bg-[#142312] border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-[#84CC16]/60 transition"
+                  className="w-full bg-[#F7FAF5] border border-[#E2EAE0] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-[#84CC16]/60 transition"
                 >
                   {meta.soils.map((s) => (
                     <option key={s.key} value={s.key}>
@@ -194,25 +196,25 @@ export default function IrrigationPlanner() {
               {/* Irrigation Method & Pump HP */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-white/70 mb-1.5">Irrigation Method</label>
+                  <label className="block text-xs font-medium text-[#3D5242] mb-1.5">{t.irrigationPlannerPage.irrigationMethod}</label>
                   <select
                     value={form.method}
                     onChange={(e) => setForm({ ...form, method: e.target.value })}
-                    className="w-full bg-[#142312] border border-white/10 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-[#84CC16]/60 transition"
+                    className="w-full bg-[#F7FAF5] border border-[#E2EAE0] rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-[#84CC16]/60 transition"
                   >
-                    <option value="drip">Drip (ठिबक - 90%)</option>
-                    <option value="sprinkler">Sprinkler (तुषार - 75%)</option>
-                    <option value="furrow">Furrow (सरी - 60%)</option>
-                    <option value="flood">Flood (पाट पाणी - 45%)</option>
+                    <option value="drip">{t.irrigationPlannerPage.methodDrip}</option>
+                    <option value="sprinkler">{t.irrigationPlannerPage.methodSprinkler}</option>
+                    <option value="furrow">{t.irrigationPlannerPage.methodFurrow}</option>
+                    <option value="flood">{t.irrigationPlannerPage.methodFlood}</option>
                   </select>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-white/70 mb-1.5">Motor Power (HP)</label>
+                  <label className="block text-xs font-medium text-[#3D5242] mb-1.5">{t.irrigationPlannerPage.motorPower}</label>
                   <select
                     value={form.pump_hp}
                     onChange={(e) => setForm({ ...form, pump_hp: e.target.value })}
-                    className="w-full bg-[#142312] border border-white/10 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-[#84CC16]/60 transition"
+                    className="w-full bg-[#F7FAF5] border border-[#E2EAE0] rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-[#84CC16]/60 transition"
                   >
                     <option value="3.0">3.0 HP (~30k L/hr)</option>
                     <option value="5.0">5.0 HP (~50k L/hr)</option>
@@ -225,23 +227,23 @@ export default function IrrigationPlanner() {
               {/* Temperature & Rain Forecast */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-white/70 mb-1.5">Max Temp (°C)</label>
+                  <label className="block text-xs font-medium text-[#3D5242] mb-1.5">{t.irrigationPlannerPage.maxTemp}</label>
                   <input
                     type="number"
                     step="0.5"
                     value={form.temp_max}
                     onChange={(e) => setForm({ ...form, temp_max: e.target.value })}
-                    className="w-full bg-[#142312] border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#84CC16]/60 transition"
+                    className="w-full bg-[#F7FAF5] border border-[#E2EAE0] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#84CC16]/60 transition"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-white/70 mb-1.5">Min Temp (°C)</label>
+                  <label className="block text-xs font-medium text-[#3D5242] mb-1.5">{t.irrigationPlannerPage.minTemp}</label>
                   <input
                     type="number"
                     step="0.5"
                     value={form.temp_min}
                     onChange={(e) => setForm({ ...form, temp_min: e.target.value })}
-                    className="w-full bg-[#142312] border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#84CC16]/60 transition"
+                    className="w-full bg-[#F7FAF5] border border-[#E2EAE0] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#84CC16]/60 transition"
                   />
                 </div>
               </div>
@@ -252,7 +254,7 @@ export default function IrrigationPlanner() {
                 className="w-full mt-4 flex items-center justify-center gap-2 py-3 rounded-xl bg-gradient-to-r from-[#84CC16] to-[#65A30D] text-black font-semibold text-xs tracking-wide shadow-[0_0_20px_rgba(132,204,22,0.3)] hover:opacity-95 transition cursor-pointer disabled:opacity-50"
               >
                 {loading ? <RefreshCw size={14} className="animate-spin" /> : <Droplets size={14} />}
-                <span>Calculate Water Schedule</span>
+                <span>{t.irrigationPlannerPage.calculateBtn}</span>
               </button>
             </form>
           </SpotlightCard>
@@ -277,103 +279,108 @@ export default function IrrigationPlanner() {
                   <div>
                     <span className="text-[11px] font-semibold tracking-wider uppercase text-[#BEF264] flex items-center gap-1.5">
                       <Sparkles size={12} />
-                      Today's Irrigation Recommendation
+                      {t.irrigationPlannerPage.todayRec}
                     </span>
                     <div className="text-3xl sm:text-4xl font-serif font-bold text-white mt-2 flex items-baseline gap-2">
                       <ShinyText text={result.pump_run_display} speed={3.0} />
                     </div>
-                    <p className="text-xs text-white/70 mt-1">
-                      Operating duration for your <span className="text-white font-medium">{result.pump_hp} HP motor</span> via <span className="text-white font-medium">{result.irrigation_method}</span> ({result.efficiency_pct}% efficiency).
+                    <p className="text-xs text-[#3D5242] mt-1">
+                      {t.irrigationPlannerPage.operatingDesc
+                        .replace('{hp}', result.pump_hp)
+                        .replace('{method}', result.irrigation_method)
+                        .replace('{eff}', result.efficiency_pct)}
                     </p>
                   </div>
 
-                  <div className="text-right sm:border-l sm:border-white/10 sm:pl-6 shrink-0">
-                    <div className="text-xs text-white/50 uppercase tracking-wider font-semibold">Total Water Needed</div>
+                  <div className="text-right sm:border-l sm:border-[#E2EAE0] sm:pl-6 shrink-0">
+                    <div className="text-xs text-[#647868] uppercase tracking-wider font-semibold">{t.irrigationPlannerPage.totalWater}</div>
                     <div className="text-2xl font-mono font-bold text-[#BEF264] mt-0.5">
-                      {result.total_litres_day.toLocaleString()} <span className="text-xs font-sans text-white/60">Litres</span>
+                      {result.total_litres_day.toLocaleString()} <span className="text-xs font-sans text-[#5A6F5E]">{t.irrigationPlannerPage.litres}</span>
                     </div>
-                    <div className="text-[11px] text-white/50 mt-0.5">
-                      (~{result.litres_per_acre.toLocaleString()} L / acre)
+                    <div className="text-[11px] text-[#647868] mt-0.5">
+                      {t.irrigationPlannerPage.perAcre.replace('{val}', result.litres_per_acre.toLocaleString())}
                     </div>
                   </div>
                 </div>
 
                 {/* Key Agronomic Factors */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6 pt-5 border-t border-white/10">
-                  <div className="p-2.5 rounded-xl bg-white/5 border border-white/5">
-                    <div className="text-[10px] text-white/40 uppercase">Ref. ET₀</div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6 pt-5 border-t border-[#E2EAE0]">
+                  <div className="p-2.5 rounded-xl bg-[#F3F7F1] border border-[#EEF2EC]">
+                    <div className="text-[10px] text-[#7A8B7E] uppercase">{t.irrigationPlannerPage.refEt0}</div>
                     <div className="text-sm font-mono font-semibold text-white mt-0.5">{result.et0_mm} mm/day</div>
                   </div>
-                  <div className="p-2.5 rounded-xl bg-white/5 border border-white/5">
-                    <div className="text-[10px] text-white/40 uppercase">Crop Coeff. (Kc)</div>
+                  <div className="p-2.5 rounded-xl bg-[#F3F7F1] border border-[#EEF2EC]">
+                    <div className="text-[10px] text-[#7A8B7E] uppercase">{t.irrigationPlannerPage.cropKc}</div>
                     <div className="text-sm font-mono font-semibold text-[#BEF264] mt-0.5">{result.kc}</div>
                   </div>
-                  <div className="p-2.5 rounded-xl bg-white/5 border border-white/5">
-                    <div className="text-[10px] text-white/40 uppercase">Crop ETc</div>
+                  <div className="p-2.5 rounded-xl bg-[#F3F7F1] border border-[#EEF2EC]">
+                    <div className="text-[10px] text-[#7A8B7E] uppercase">{t.irrigationPlannerPage.cropEtc}</div>
                     <div className="text-sm font-mono font-semibold text-white mt-0.5">{result.etc_mm} mm/day</div>
                   </div>
-                  <div className="p-2.5 rounded-xl bg-white/5 border border-white/5">
-                    <div className="text-[10px] text-white/40 uppercase">Interval</div>
-                    <div className="text-sm font-mono font-semibold text-white mt-0.5">Every {result.recommended_interval_days} day(s)</div>
+                  <div className="p-2.5 rounded-xl bg-[#F3F7F1] border border-[#EEF2EC]">
+                    <div className="text-[10px] text-[#7A8B7E] uppercase">{t.irrigationPlannerPage.interval}</div>
+                    <div className="text-sm font-mono font-semibold text-white mt-0.5">
+                      {t.irrigationPlannerPage.everyDays.replace('{days}', result.recommended_interval_days)}
+                    </div>
                   </div>
                 </div>
               </SpotlightCard>
 
               {/* Resource Savings Card */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="p-4 rounded-xl bg-[#131D12] border border-[#84CC16]/20 flex items-center gap-3.5">
+                <div className="p-4 rounded-xl bg-[#F4F7F2] border border-[#84CC16]/20 flex items-center gap-3.5">
                   <div className="w-10 h-10 rounded-lg bg-[#84CC16]/20 text-[#84CC16] flex items-center justify-center shrink-0">
                     <Waves size={20} />
                   </div>
                   <div>
-                    <div className="text-xs text-white/60 font-medium">Water Conservation</div>
+                    <div className="text-xs text-[#5A6F5E] font-medium">{t.irrigationPlannerPage.waterConservation}</div>
                     <div className="text-lg font-mono font-bold text-white mt-0.5">
-                      {result.savings.water_saved_litres_day.toLocaleString()} L <span className="text-xs text-[#BEF264]">({result.savings.water_saved_pct}% saved)</span>
+                      {result.savings.water_saved_litres_day.toLocaleString()} L <span className="text-xs text-[#BEF264]">{t.irrigationPlannerPage.savedPct.replace('{pct}', result.savings.water_saved_pct)}</span>
                     </div>
-                    <div className="text-[11px] text-white/40">compared to flood irrigation</div>
+                    <div className="text-[11px] text-[#7A8B7E]">{t.irrigationPlannerPage.vsFlood}</div>
                   </div>
                 </div>
 
-                <div className="p-4 rounded-xl bg-[#131D12] border border-[#84CC16]/20 flex items-center gap-3.5">
+                <div className="p-4 rounded-xl bg-[#F4F7F2] border border-[#84CC16]/20 flex items-center gap-3.5">
                   <div className="w-10 h-10 rounded-lg bg-amber-400/20 text-amber-400 flex items-center justify-center shrink-0">
                     <Zap size={20} />
                   </div>
                   <div>
-                    <div className="text-xs text-white/60 font-medium">Energy Savings</div>
+                    <div className="text-xs text-[#5A6F5E] font-medium">{t.irrigationPlannerPage.energySavings}</div>
                     <div className="text-lg font-mono font-bold text-white mt-0.5">
                       ~{result.savings.electricity_kwh_saved_day} kWh / day
                     </div>
-                    <div className="text-[11px] text-white/40">reduces electricity & motor wear</div>
+                    <div className="text-[11px] text-[#7A8B7E]">{t.irrigationPlannerPage.energyDesc}</div>
                   </div>
                 </div>
               </div>
 
               {/* Critical Stages & Agronomic Advisory */}
-              <div className="p-4 rounded-xl bg-[#0F1A0E] border border-white/10 space-y-2">
+              <div className="p-4 rounded-xl bg-[#F2F7F0] border border-[#E2EAE0] space-y-2">
                 <div className="flex items-center gap-2 text-xs font-semibold text-[#BEF264]">
                   <Sprout size={14} />
-                  <span>Crop Moisture Critical Stages:</span>
+                  <span>{t.irrigationPlannerPage.criticalStages}</span>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {result.critical_stages.map((stg, i) => (
-                    <span key={i} className="px-2.5 py-1 rounded-md bg-[#1C2C1A] text-white/80 text-[11px] font-medium border border-white/5">
+                    <span key={i} className="px-2.5 py-1 rounded-md bg-[#E6F2E1] text-[#2D4734] text-[11px] font-medium border border-[#EEF2EC]">
                       {stg}
                     </span>
                   ))}
                 </div>
-                <p className="text-xs text-white/70 pt-1 leading-relaxed border-t border-white/5">
+                <p className="text-xs text-[#3D5242] pt-1 leading-relaxed border-t border-[#EEF2EC]">
                   {result.advisory}
                 </p>
               </div>
 
               {/* 7-Day Forecast Schedule */}
-              <SpotlightCard className="p-5 bg-[#0E170D]/90 border border-white/10 rounded-2xl">
+              <SpotlightCard className="p-5 bg-white border border-[#E2EAE0] rounded-2xl">
                 <div className="flex items-center justify-between mb-3">
                   <h3 className="text-xs font-semibold uppercase tracking-wider text-white flex items-center gap-2">
                     <Calendar size={14} className="text-[#84CC16]" />
-                    <span>7-Day Water Requirement Forecast</span>
+                    <span>{t.irrigationPlannerPage.forecastTitle}</span>
                   </h3>
-                  <span className="text-[11px] text-white/40">Litres & Pump Minutes</span>
+                  <span className="text-[11px] text-[#7A8B7E]">{t.irrigationPlannerPage.forecastUnit}</span>
                 </div>
 
                 <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
@@ -382,16 +389,16 @@ export default function IrrigationPlanner() {
                       key={idx}
                       className={`p-2 sm:p-2.5 rounded-xl border text-center transition ${
                         idx === 0
-                          ? 'bg-[#1C2C1A] border-[#84CC16]/40 text-white'
-                          : 'bg-white/5 border-white/5 text-white/70'
+                          ? 'bg-[#E6F2E1] border-[#84CC16]/40 text-white'
+                          : 'bg-[#F3F7F1] border-[#EEF2EC] text-[#3D5242]'
                       }`}
                     >
-                      <div className="text-[10px] font-medium text-white/50">{item.day}</div>
+                      <div className="text-[10px] font-medium text-[#647868]">{item.day}</div>
                       <div className="text-xs font-mono font-bold text-[#BEF264] mt-1">
                         {Math.round(item.volume_litres / 1000)}k <span className="text-[9px]">L</span>
                       </div>
-                      <div className="text-[10px] font-mono text-white/60 mt-0.5">
-                        {item.pump_minutes} min
+                      <div className="text-[10px] font-mono text-[#5A6F5E] mt-0.5">
+                        {item.pump_minutes} {t.irrigationPlannerPage.minUnit}
                       </div>
                     </div>
                   ))}

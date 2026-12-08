@@ -60,16 +60,16 @@ export default function GovernmentSchemes() {
   return (
     <div className="w-full max-w-3xl mx-auto space-y-6 pb-12 agri-animate-fade-in">
       {/* Header Banner */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#0C150A] via-[#142311] to-[#1E3319] text-white p-6 sm:p-7 shadow-[0_12px_36px_rgba(0,0,0,0.5)] border border-white/10">
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#14331B] via-[#1B4332] to-[#24553F] text-white p-6 sm:p-7 shadow-[0_12px_36px_rgba(0,0,0,0.5)] border border-[#E2EAE0]">
         <div className="relative z-10">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-[#84CC16]/20 text-[#BEF264] border border-[#84CC16]/30 mb-2">
             <Landmark size={13} />
             <ShinyText text="State & Central Agricultural Subsidies" speed={4} className="text-[11px] font-semibold" />
           </div>
-          <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[#FDFAF2]">
+          <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-white">
             Government Schemes &amp; Subsidies
           </h2>
-          <p className="text-xs sm:text-sm text-[#A3B39C] mt-1">
+          <p className="text-xs sm:text-sm text-[#D8F3DC] mt-1">
             Curated financial assistance, solar pump subsidies, crop loss compensation, and verified portal application links for Maharashtra farmers.
           </p>
         </div>
@@ -83,35 +83,35 @@ export default function GovernmentSchemes() {
             borderColor="rgba(132, 204, 22, 0.4)"
             className="p-6 sm:p-7 space-y-4"
           >
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-white/10">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[#E2EAE0]">
               <div>
                 <div className="flex items-center gap-2">
-                  <h3 className="text-lg font-serif font-bold text-[#FDFAF2]">{s.name}</h3>
+                  <h3 className="text-lg font-serif font-bold text-[#14331B]">{s.name}</h3>
                   <span className="text-[10px] font-bold bg-[#84CC16]/20 text-[#BEF264] px-2.5 py-0.5 rounded-full border border-[#84CC16]/30">
                     {s.badge}
                   </span>
                 </div>
-                <div className="text-xs font-medium text-[#8E9B85] mt-0.5">{s.fullName}</div>
+                <div className="text-xs font-medium text-[#647868] mt-0.5">{s.fullName}</div>
               </div>
 
-              <div className="self-start sm:self-auto text-sm font-serif font-bold text-[#84CC16] bg-black/40 px-3 py-1.5 rounded-xl border border-white/10">
+              <div className="self-start sm:self-auto text-sm font-serif font-bold text-[#84CC16] bg-black/40 px-3 py-1.5 rounded-xl border border-[#E2EAE0]">
                 {s.amount}
               </div>
             </div>
 
-            <p className="text-xs text-[#D1DAC9] leading-relaxed">
+            <p className="text-xs text-[#3D5242] leading-relaxed">
               {s.description}
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-              <div className="bg-[#0B1309]/80 p-3.5 rounded-2xl border border-white/10">
+              <div className="bg-[#F7FAF5] p-3.5 rounded-2xl border border-[#E2EAE0]">
                 <div className="text-[10px] uppercase font-bold text-[#84CC16] mb-1">Eligibility Criteria</div>
-                <p className="text-[#A3B39C] leading-relaxed">{s.eligibility}</p>
+                <p className="text-[#5A6F5E] leading-relaxed">{s.eligibility}</p>
               </div>
 
-              <div className="bg-[#0B1309]/80 p-3.5 rounded-2xl border border-white/10">
+              <div className="bg-[#F7FAF5] p-3.5 rounded-2xl border border-[#E2EAE0]">
                 <div className="text-[10px] uppercase font-bold text-[#84CC16] mb-1">How &amp; Where to Apply</div>
-                <p className="text-[#A3B39C] leading-relaxed">{s.howToApply}</p>
+                <p className="text-[#5A6F5E] leading-relaxed">{s.howToApply}</p>
               </div>
             </div>
 

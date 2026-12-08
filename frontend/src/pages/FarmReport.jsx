@@ -86,17 +86,17 @@ export default function FarmReport() {
   return (
     <div className="w-full max-w-4xl mx-auto space-y-6 pb-12 agri-animate-fade-in">
       {/* Header Banner */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#0C150A] via-[#142311] to-[#1E3319] text-white p-6 sm:p-7 shadow-[0_12px_36px_rgba(0,0,0,0.5)] border border-white/10">
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#14331B] via-[#1B4332] to-[#24553F] text-white p-6 sm:p-7 shadow-[0_12px_36px_rgba(0,0,0,0.5)] border border-[#E2EAE0]">
         <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-[#84CC16]/20 text-[#BEF264] border border-[#84CC16]/30 mb-2">
               <ClipboardList size={13} />
               <ShinyText text="Consolidated Farm Diagnostic Dossier" speed={4} className="text-[11px] font-semibold" />
             </div>
-            <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[#FDFAF2]">
+            <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-white">
               Official Farm Health Report
             </h2>
-            <p className="text-xs sm:text-sm text-[#A3B39C] mt-1">
+            <p className="text-xs sm:text-sm text-[#D8F3DC] mt-1">
               Comprehensive agronomic snapshot, soil profiles, and prescriptive records for {user?.name || 'Farmer'} ({savedLocation?.name || 'Maharashtra'}).
             </p>
           </div>
@@ -114,12 +114,12 @@ export default function FarmReport() {
 
       {/* Farm Profile & Environmental Telemetry Snapshot */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-        <div className="bg-[#10190D] border border-white/10 rounded-2xl p-4 flex items-center gap-3">
+        <div className="bg-[#F7FAF5] border border-[#E2EAE0] rounded-2xl p-4 flex items-center gap-3">
           <div className="w-9 h-9 rounded-xl bg-[#84CC16]/20 text-[#BEF264] flex items-center justify-center">
             <MapPin size={18} />
           </div>
           <div>
-            <div className="text-[10px] text-[#8E9B85] uppercase font-bold tracking-wider">Farm Location</div>
+            <div className="text-[10px] text-[#647868] uppercase font-bold tracking-wider">Farm Location</div>
             <div className="text-sm font-bold text-white mt-0.5 truncate max-w-[180px]">
               {savedLocation?.name || 'Location not set'}
             </div>
@@ -127,25 +127,25 @@ export default function FarmReport() {
           </div>
         </div>
 
-        <div className="bg-[#10190D] border border-white/10 rounded-2xl p-4 flex items-center gap-3">
+        <div className="bg-[#F7FAF5] border border-[#E2EAE0] rounded-2xl p-4 flex items-center gap-3">
           <div className="w-9 h-9 rounded-xl bg-sky-500/20 text-sky-400 flex items-center justify-center">
             <CloudSun size={18} />
           </div>
           <div>
-            <div className="text-[10px] text-[#8E9B85] uppercase font-bold tracking-wider">Live Microclimate</div>
+            <div className="text-[10px] text-[#647868] uppercase font-bold tracking-wider">Live Microclimate</div>
             <div className="text-sm font-bold text-white mt-0.5">
               {savedLocation?.weather ? `${savedLocation.weather.temperature}°C • ${savedLocation.weather.humidity}% RH` : '28.0°C • 60% RH'}
             </div>
-            <div className="text-[10px] text-white/50">Annual Rain: ~{savedLocation?.weather?.rainfall || 750} mm</div>
+            <div className="text-[10px] text-[#647868]">Annual Rain: ~{savedLocation?.weather?.rainfall || 750} mm</div>
           </div>
         </div>
 
-        <div className="bg-[#10190D] border border-white/10 rounded-2xl p-4 flex items-center gap-3">
+        <div className="bg-[#F7FAF5] border border-[#E2EAE0] rounded-2xl p-4 flex items-center gap-3">
           <div className="w-9 h-9 rounded-xl bg-purple-500/20 text-purple-400 flex items-center justify-center">
             <FileCheck2 size={18} />
           </div>
           <div>
-            <div className="text-[10px] text-[#8E9B85] uppercase font-bold tracking-wider">Account &amp; Status</div>
+            <div className="text-[10px] text-[#647868] uppercase font-bold tracking-wider">Account &amp; Status</div>
             <div className="text-sm font-bold text-white mt-0.5">{user?.name || 'Registered Farmer'}</div>
             <div className="text-[10px] text-emerald-400 font-semibold">Active &amp; Grounded Session</div>
           </div>
@@ -155,7 +155,7 @@ export default function FarmReport() {
       {loading ? (
         <div className="agri-glass-card p-10 text-center space-y-3">
           <div className="w-8 h-8 border-3 border-[#84CC16]/20 border-t-[#84CC16] rounded-full animate-spin mx-auto" />
-          <p className="text-xs text-[#A8B5A0]">Compiling multi-module diagnostic reports...</p>
+          <p className="text-xs text-[#5A6F5E]">Compiling multi-module diagnostic reports...</p>
         </div>
       ) : error ? (
         <div className="agri-glass-card p-6 border border-red-500/40 text-red-300 text-xs">
@@ -181,13 +181,13 @@ export default function FarmReport() {
                       <Icon size={20} />
                     </div>
                     <div>
-                      <h3 className="text-sm font-serif font-bold text-[#FDFAF2]">{meta.label}</h3>
-                      <div className="text-[10px] text-[#8E9B85] uppercase tracking-wider">{meta.sub}</div>
+                      <h3 className="text-sm font-serif font-bold text-[#14331B]">{meta.label}</h3>
+                      <div className="text-[10px] text-[#647868] uppercase tracking-wider">{meta.sub}</div>
                     </div>
                   </div>
 
                   {item && (
-                    <span className="text-[11px] text-[#A8B5A0] flex items-center gap-1 font-medium bg-black/40 px-2.5 py-1 rounded-full border border-white/10">
+                    <span className="text-[11px] text-[#5A6F5E] flex items-center gap-1 font-medium bg-black/40 px-2.5 py-1 rounded-full border border-[#E2EAE0]">
                       <Calendar size={12} />
                       {formatDate(item.created_at)}
                     </span>
@@ -195,17 +195,17 @@ export default function FarmReport() {
                 </div>
 
                 {item ? (
-                  <div className="bg-[#0B1309]/80 p-4 rounded-2xl border border-white/10 space-y-2">
+                  <div className="bg-[#F7FAF5] p-4 rounded-2xl border border-[#E2EAE0] space-y-2">
                     <div className="text-xs font-semibold text-[#BEF264] flex items-center gap-1.5">
                       <Sparkles size={13} className="text-[#84CC16]" />
                       <span>Latest Recorded Recommendation:</span>
                     </div>
-                    <p className="text-xs text-[#D1DAC9] leading-relaxed">
+                    <p className="text-xs text-[#3D5242] leading-relaxed">
                       {item.summary}
                     </p>
                   </div>
                 ) : (
-                  <div className="bg-[#0B1309]/80 p-4 rounded-2xl border border-white/10 text-xs text-[#8E9B85] flex items-center justify-between">
+                  <div className="bg-[#F7FAF5] p-4 rounded-2xl border border-[#E2EAE0] text-xs text-[#647868] flex items-center justify-between">
                     <span>No prediction run yet for this module.</span>
                     <Link
                       to={meta.link}
@@ -226,20 +226,20 @@ export default function FarmReport() {
               <ShieldCheck size={18} className="text-[#84CC16]" />
               <span>Recommended Farm Management Checklist</span>
             </h4>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs text-[#D1DAC9]">
-              <div className="flex items-start gap-2 bg-[#0B1309]/60 p-3 rounded-xl border border-white/5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs text-[#3D5242]">
+              <div className="flex items-start gap-2 bg-[#F7FAF5]/60 p-3 rounded-xl border border-[#EEF2EC]">
                 <CheckCircle2 size={15} className="text-[#84CC16] shrink-0 mt-0.5" />
                 <span>Conduct Soil Health Card test every 2 years before Kharif sowing.</span>
               </div>
-              <div className="flex items-start gap-2 bg-[#0B1309]/60 p-3 rounded-xl border border-white/5">
+              <div className="flex items-start gap-2 bg-[#F7FAF5]/60 p-3 rounded-xl border border-[#EEF2EC]">
                 <CheckCircle2 size={15} className="text-[#84CC16] shrink-0 mt-0.5" />
                 <span>Adopt seed treatment with Trichoderma (5g/kg) to eliminate seed-borne root rots.</span>
               </div>
-              <div className="flex items-start gap-2 bg-[#0B1309]/60 p-3 rounded-xl border border-white/5">
+              <div className="flex items-start gap-2 bg-[#F7FAF5]/60 p-3 rounded-xl border border-[#EEF2EC]">
                 <CheckCircle2 size={15} className="text-[#84CC16] shrink-0 mt-0.5" />
                 <span>Check AgriSense Weather Spray Radar before applying any foliar chemical.</span>
               </div>
-              <div className="flex items-start gap-2 bg-[#0B1309]/60 p-3 rounded-xl border border-white/5">
+              <div className="flex items-start gap-2 bg-[#F7FAF5]/60 p-3 rounded-xl border border-[#EEF2EC]">
                 <CheckCircle2 size={15} className="text-[#84CC16] shrink-0 mt-0.5" />
                 <span>Register on eNAM to sell directly to verified national commodity buyers.</span>
               </div>
