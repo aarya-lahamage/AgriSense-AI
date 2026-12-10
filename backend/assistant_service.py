@@ -472,20 +472,11 @@ def get_response(message: str, history=None) -> dict:
             "replyPrimary": answer,
             "replyAlternate": rule_data.get("replyAlternate", ""),
             "suggestions": rule_data.get("suggestions", []),
-            "grounding": grounding_info,
+            "grounding": None,
             "source": "ai_gemini",
         }
     except (requests.RequestException, ValueError, RuntimeError) as exc:
         rule_data = get_rule_response(message)
-        if grounding:
-            return {
-                "reply": grounding["response"],
-                "replyPrimary": grounding["response"],
-                "replyAlternate": rule_data.get("replyAlternate", ""),
-                "suggestions": rule_data.get("suggestions", []),
-                "grounding": grounding_info,
-                "source": "rule_based_guide",
-            }
         is_generic_fallback = "general AI model" in rule_data.get("replyPrimary", "")
         if is_generic_fallback:
             msg = (
