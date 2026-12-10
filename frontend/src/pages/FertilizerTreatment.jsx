@@ -58,8 +58,7 @@ function getError(name, value) {
 
 function FertilizerTreatment() {
 
-  const { token } = useAuth();
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
 
 
 
@@ -101,7 +100,7 @@ function FertilizerTreatment() {
       formData.append('file', ocrFile);
       const res = await fetch(`${API_BASE}/ocr/soil-card`, {
         method: 'POST',
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        credentials: 'include',
         body: formData,
       });
       if (!res.ok) throw new Error(t.fertilizerPage.ocrFailed);
@@ -332,9 +331,9 @@ function FertilizerTreatment() {
 
           'Content-Type': 'application/json',
 
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-
         },
+
+        credentials: 'include',
 
         body: JSON.stringify(payload),
 
@@ -399,7 +398,7 @@ function FertilizerTreatment() {
         <div className="space-y-7 no-print">
           {/* --- CROP & SOIL COLOR --- */}
           <div>
-            <h3 className="text-xs font-semibold text-[#84CC16] uppercase tracking-wider mb-3">
+            <h3 className="text-xs font-semibold text-[#15803D] uppercase tracking-wider mb-3">
               {t.fertilizerPage.cropSoilSection}
             </h3>
             <div className="grid grid-cols-2 gap-3">
@@ -439,7 +438,7 @@ function FertilizerTreatment() {
 
           {/* --- CLIMATE --- */}
           <div>
-            <h3 className="text-xs font-semibold text-[#84CC16] uppercase tracking-wider mb-3">
+            <h3 className="text-xs font-semibold text-[#15803D] uppercase tracking-wider mb-3">
               {t.fertilizerPage.climateSection}
             </h3>
             <div className="grid grid-cols-2 gap-3">
@@ -449,7 +448,7 @@ function FertilizerTreatment() {
                   <div
                     key={f.name}
                     className={`rounded-2xl p-4 border transition ${
-                      fieldError ? 'bg-red-950/40 border-red-500/50' : 'bg-[#F7FAF5] border-[#E2EAE0] hover:border-[#CBD8C7]'
+                      fieldError ? 'bg-red-50 border-red-500/50' : 'bg-[#F7FAF5] border-[#E2EAE0] hover:border-[#CBD8C7]'
                     }`}
                   >
                     <div className="w-7 h-7 rounded-lg bg-[#F3F7F1] flex items-center justify-center mb-2 border border-[#E2EAE0] text-[#F59E0B]">
@@ -467,7 +466,7 @@ function FertilizerTreatment() {
                       />
                       <span className="text-[10px] text-[#6D8071] shrink-0 font-medium">{f.unit}</span>
                     </div>
-                    {fieldError && <p className="text-[10px] text-red-400 mt-1">{fieldError}</p>}
+                    {fieldError && <p className="text-[10px] text-red-700 mt-1">{fieldError}</p>}
                   </div>
                 );
               })}
@@ -478,7 +477,7 @@ function FertilizerTreatment() {
 
           {/* --- SOIL NUTRIENTS --- */}
           <div>
-            <h3 className="text-xs font-semibold text-[#84CC16] uppercase tracking-wider mb-1">
+            <h3 className="text-xs font-semibold text-[#15803D] uppercase tracking-wider mb-1">
               {t.fertilizerPage.soilNutrientsSection}
             </h3>
             <p className="text-xs text-[#647868] mb-3.5">
@@ -497,7 +496,7 @@ function FertilizerTreatment() {
                   onClick={() => { setSoilSourceMode('upload'); setOcrError(''); }}
                   className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
                     soilSourceMode === 'upload'
-                      ? 'bg-[#84CC16] text-[#070B06] font-bold'
+                      ? 'bg-[#1B4332] text-white font-bold'
                       : 'bg-[#F3F7F1] text-[#2D4734] hover:bg-[#EBF2E8] border border-[#E2EAE0]'
                   }`}
                 >
@@ -508,7 +507,7 @@ function FertilizerTreatment() {
                   onClick={() => { setSoilSourceMode('manual'); setOcrExtracted(false); setOcrError(''); }}
                   className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
                     soilSourceMode === 'manual'
-                      ? 'bg-[#84CC16] text-[#070B06] font-bold'
+                      ? 'bg-[#1B4332] text-white font-bold'
                       : 'bg-[#F3F7F1] text-[#2D4734] hover:bg-[#EBF2E8] border border-[#E2EAE0]'
                   }`}
                 >
@@ -531,7 +530,7 @@ function FertilizerTreatment() {
                 <div className="pt-2 space-y-2.5 border-t border-[#E2EAE0]">
                   <div className="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
                     <label className="flex-1 flex items-center gap-2 px-3 py-2 rounded-xl bg-[#F7FAF5] border border-dashed border-[#84CC16]/40 text-xs text-[#5A6F5E] cursor-pointer hover:border-[#84CC16]">
-                      <Upload size={14} className="text-[#84CC16] shrink-0" />
+                      <Upload size={14} className="text-[#15803D] shrink-0" />
                       <span className="truncate">{ocrFile ? ocrFile.name : t.fertilizerPage.uploadCardPrompt}</span>
                       <input
                         type="file"
@@ -544,14 +543,14 @@ function FertilizerTreatment() {
                       type="button"
                       onClick={handleOcrExtract}
                       disabled={!ocrFile || ocrLoading}
-                      className="px-4 py-2 rounded-xl bg-[#84CC16] text-[#070B06] text-xs font-bold disabled:opacity-40 cursor-pointer shrink-0"
+                      className="px-4 py-2 rounded-xl bg-[#1B4332] text-white text-xs font-bold disabled:opacity-40 cursor-pointer shrink-0"
                     >
                       {ocrLoading ? t.fertilizerPage.extractingCard : t.fertilizerPage.extractCardBtn}
                     </button>
                   </div>
-                  {ocrError && <p className="text-xs text-red-400">{ocrError}</p>}
+                  {ocrError && <p className="text-xs text-red-700">{ocrError}</p>}
                   {ocrExtracted && (
-                    <div className="flex items-center gap-2 text-xs text-[#BEF264] bg-[#84CC16]/10 border border-[#84CC16]/30 rounded-xl px-3 py-2">
+                    <div className="flex items-center gap-2 text-xs text-[#1B4332] bg-[#84CC16]/10 border border-[#84CC16]/30 rounded-xl px-3 py-2">
                       <CheckCircle2 size={14} className="shrink-0" />
                       <span>{t.fertilizerPage.extractedBadge}</span>
                     </div>
@@ -560,7 +559,7 @@ function FertilizerTreatment() {
               )}
 
               {soilSourceMode === 'reference' && (
-                <div className="flex items-start gap-2 text-xs text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-xl px-3 py-2">
+                <div className="flex items-start gap-2 text-xs text-amber-700 bg-amber-500/10 border border-amber-500/30 rounded-xl px-3 py-2">
                   <Info size={14} className="shrink-0 mt-0.5" />
                   <span>{savedLocation?.zone ? t.fertilizerPage.estimatedBadge : t.fertilizerPage.noLocationForRef}</span>
                 </div>
@@ -573,10 +572,10 @@ function FertilizerTreatment() {
                   <div
                     key={f.name}
                     className={`rounded-2xl p-4 border transition ${
-                      fieldError ? 'bg-red-950/40 border-red-500/50' : 'bg-[#F7FAF5] border-[#E2EAE0] hover:border-[#CBD8C7]'
+                      fieldError ? 'bg-red-50 border-red-500/50' : 'bg-[#F7FAF5] border-[#E2EAE0] hover:border-[#CBD8C7]'
                     }`}
                   >
-                    <div className="w-7 h-7 rounded-lg bg-[#F3F7F1] flex items-center justify-center mb-2 border border-[#E2EAE0] text-[#84CC16]">
+                    <div className="w-7 h-7 rounded-lg bg-[#F3F7F1] flex items-center justify-center mb-2 border border-[#E2EAE0] text-[#15803D]">
                       <Sprout size={14} strokeWidth={1.8} />
                     </div>
                     <label className="text-[10px] text-[#647868] block leading-tight mb-1">{f.label}</label>
@@ -588,7 +587,7 @@ function FertilizerTreatment() {
                       onChange={handleChange}
                       className="w-full bg-transparent text-base font-serif font-bold text-[#14331B] focus:outline-none"
                     />
-                    {fieldError && <p className="text-[10px] text-red-400 mt-1">{fieldError}</p>}
+                    {fieldError && <p className="text-[10px] text-red-700 mt-1">{fieldError}</p>}
                   </div>
                 );
               })}
@@ -603,14 +602,14 @@ function FertilizerTreatment() {
             {loading ? t.fertilizerPage.analyzingBtn : t.fertilizerPage.recommendBtn}
           </button>
 
-          {error && <p className="text-red-400 text-sm">{error}</p>}
+          {error && <p className="text-red-700 text-sm">{error}</p>}
         </div>
 
 
 
         {result && (
           <div className="pt-2 space-y-4 agri-animate-fade-in">
-            <h3 className="text-xs font-semibold text-[#84CC16] uppercase tracking-wider mb-2">
+            <h3 className="text-xs font-semibold text-[#15803D] uppercase tracking-wider mb-2">
               {t.fertilizerPage.resultsHeading}
             </h3>
 
@@ -622,13 +621,13 @@ function FertilizerTreatment() {
                   borderColor={i === 0 ? "rgba(132, 204, 22, 0.5)" : "rgba(255, 255, 255, 0.15)"}
                   className={`rounded-2xl p-5 border transition ${
                     i === 0
-                      ? 'bg-gradient-to-r from-[#142311] to-[#1C3218] border-[#84CC16]/40 text-white shadow-lg'
+                      ? 'bg-gradient-to-r from-[#142311] to-[#1C3218] border-[#84CC16]/40 text-[#14331B] shadow-lg'
                       : 'bg-[#F7FAF5] border-[#E2EAE0] text-[#14331B]'
                   }`}
                 >
                   <div className="flex justify-between items-start gap-3">
                     <div>
-                      <div className={`text-[10px] font-bold uppercase tracking-wider ${i === 0 ? 'text-[#84CC16]' : 'text-[#647868]'}`}>
+                      <div className={`text-[10px] font-bold uppercase tracking-wider ${i === 0 ? 'text-[#15803D]' : 'text-[#647868]'}`}>
                         {rankLabels[i]}
                       </div>
                       <div className="text-lg font-serif font-bold mt-0.5 text-[#14331B]">{r.fertilizer}</div>
@@ -636,13 +635,13 @@ function FertilizerTreatment() {
                         {r.description}
                       </div>
                       {r.price_estimate && (
-                        <div className={`text-[11px] mt-2 font-medium flex items-center gap-1 ${i === 0 ? 'text-[#BEF264]' : 'text-[#84CC16]'}`}>
+                        <div className={`text-[11px] mt-2 font-medium flex items-center gap-1 ${i === 0 ? 'text-[#1B4332]' : 'text-[#15803D]'}`}>
                           <span>{r.price_estimate}</span>
                           <span className="text-[#647868] font-normal">{t.fertilizerPage.approxPrice}</span>
                         </div>
                       )}
                     </div>
-                    <div className={`text-2xl font-serif font-bold shrink-0 ${i === 0 ? 'text-[#84CC16]' : 'text-[#BEF264]'}`}>
+                    <div className={`text-2xl font-serif font-bold shrink-0 ${i === 0 ? 'text-[#15803D]' : 'text-[#1B4332]'}`}>
                       <AnimatedCounter value={Math.round(r.confidence * 100)} suffix="%" duration={1000} />
                     </div>
                   </div>
@@ -662,7 +661,7 @@ function FertilizerTreatment() {
                   showToast(t.fertilizerPage.printToast);
                   window.print();
                 }}
-                className="inline-flex items-center justify-center gap-2 bg-[#EBF2E8] text-white rounded-xl px-5 py-3 hover:bg-white/20 transition-colors text-xs font-semibold border border-[#DDE6DA] cursor-pointer w-full sm:w-auto"
+                className="inline-flex items-center justify-center gap-2 bg-[#EBF2E8] text-[#14331B] rounded-xl px-5 py-3 hover:bg-white/20 transition-colors text-xs font-semibold border border-[#DDE6DA] cursor-pointer w-full sm:w-auto"
               >
                 <Printer size={15} />
                 <span>{t.fertilizerPage.printBtn}</span>
@@ -698,25 +697,30 @@ function FertilizerTreatment() {
             )}
 
             {shopsError && (
-              <div className="bg-red-950/40 border border-red-500/40 rounded-xl p-3.5 mt-3 text-xs text-red-300">
+              <div className="bg-red-50 border border-red-500/40 rounded-xl p-3.5 mt-3 text-xs text-red-700">
                 {shopsError}
               </div>
             )}
 
             {!shopsLoading && shopsStatus === 'service_error' && (
-              <div className="bg-[#1C160B]/70 border border-[#F59E0B]/30 rounded-xl p-3.5 mt-3 text-xs text-[#FDE68A]">
+              <div className="bg-[#FFFBEB] border border-[#F59E0B]/30 rounded-xl p-3.5 mt-3 text-xs text-amber-800">
                 {t.fertilizerPage.serviceBusy}
               </div>
             )}
 
             {!shopsLoading && shopsStatus === 'no_results' && (
-              <div className="bg-[#1C160B]/70 border border-[#F59E0B]/30 rounded-xl p-3.5 mt-3 text-xs text-[#FDE68A]">
-                {t.fertilizerPage.noShopsFound}
+              <div className="bg-[#FFFBEB] border border-[#FDE68A] rounded-xl p-3.5 mt-3 text-xs text-amber-900">
+                {lang === 'mr'
+                  ? 'तुमच्या भागातील दुकाने OpenStreetMap मध्ये नोंदवलेली नाहीत. जवळची खत दुकाने पाहण्यासाठी खालील Google Maps बटणावर क्लिक करा.'
+                  : 'No fertilizer shops are listed in OpenStreetMap for this area. Click the Google Maps buttons below to see nearby shops.'}
               </div>
             )}
 
             {!shopsLoading && shops.length > 0 && (
               <div className="space-y-3 mt-3">
+                <p className="text-[11px] text-[#5A6F5E] font-medium">
+                  {lang === 'mr' ? 'स्रोत: OpenStreetMap (अंदाजे अंतर)' : 'Source: OpenStreetMap (approximate road distance)'}
+                </p>
                 {shops.map((shop, i) => (
                   <div key={i} className="bg-[#F7FAF5] rounded-2xl p-4 border border-[#E2EAE0] hover:border-[#CBD8C7] transition">
                     <h4 className="font-bold text-[#14331B] text-sm">{shop.name}</h4>
@@ -728,7 +732,7 @@ function FertilizerTreatment() {
                       href={`https://www.google.com/maps/dir/?api=1&destination=${shop.lat},${shop.lon}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-block mt-2 text-[#84CC16] hover:underline text-xs font-semibold"
+                      className="inline-block mt-2 text-[#15803D] hover:underline text-xs font-semibold"
                     >
                       {t.fertilizerPage.directions}
                     </a>
@@ -737,25 +741,32 @@ function FertilizerTreatment() {
               </div>
             )}
 
-            {/* Permanent Google Maps search buttons */}
-            {!shopsLoading && (shopsStatus || shops.length > 0) && savedLocation?.lat && (
-              <div className="mt-4 flex flex-wrap items-center gap-3 no-print">
-                <a
-                  href={`https://www.google.com/maps/search/fertilizer+shop/@${savedLocation.lat},${savedLocation.lon},13z`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="bg-[#EBF4E7] text-[#BEF264] border border-[#84CC16]/30 rounded-xl px-4 py-2.5 hover:bg-[#1E3319] text-xs font-semibold transition"
-                >
-                  {t.fertilizerPage.googleMapsDealers}
-                </a>
-                <a
-                  href={`https://www.google.com/maps/search/krushi+kendra/@${savedLocation.lat},${savedLocation.lon},13z`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="bg-[#F7FAF5] text-[#14331B] border border-[#E2EAE0] rounded-xl px-4 py-2.5 hover:border-white/25 text-xs font-semibold transition"
-                >
-                  {t.fertilizerPage.krushiKendra}
-                </a>
+            {/* Always-available Google Maps search links when location is set */}
+            {savedLocation?.lat && (
+              <div className="mt-4 pt-3 border-t border-[#EBF2E8] space-y-2 no-print">
+                <p className="text-xs text-[#4A6150]">
+                  {lang === 'mr'
+                    ? 'Google Maps वर तुमच्या निवडलेल्या गावाजवळील उपलब्ध खत दुकाने व कृषी केंद्रे पहा:'
+                    : 'Open Google Maps to view available fertilizer shops and Krishi Kendras near your selected location:'}
+                </p>
+                <div className="flex flex-wrap items-center gap-3">
+                  <a
+                    href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`fertilizer shop near ${savedLocation.name || ''} ${savedLocation.district || 'Maharashtra'}`)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="bg-[#EBF4E7] text-[#1B4332] border border-[#C6DFBF] rounded-xl px-4 py-2.5 hover:bg-[#1B4332] hover:text-white text-xs font-semibold transition"
+                  >
+                    {t.fertilizerPage.googleMapsDealers}
+                  </a>
+                  <a
+                    href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`krushi kendra near ${savedLocation.name || ''} ${savedLocation.district || 'Maharashtra'}`)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="bg-[#F7FAF5] text-[#14331B] border border-[#E2EAE0] rounded-xl px-4 py-2.5 hover:bg-[#EBF4E7] hover:border-[#86C59E] text-xs font-semibold transition"
+                  >
+                    {t.fertilizerPage.krushiKendra}
+                  </a>
+                </div>
               </div>
             )}
 

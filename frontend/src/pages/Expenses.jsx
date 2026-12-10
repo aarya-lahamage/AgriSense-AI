@@ -17,7 +17,7 @@ function formatDate(iso) {
 }
 
 export default function Expenses() {
-  const { token } = useAuth();
+  const { user } = useAuth();
   const [expenses, setExpenses] = useState([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -32,9 +32,9 @@ export default function Expenses() {
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
 
   const fetchExpenses = useCallback(() => {
-    if (!token) return;
+    if (!user) return;
     fetch(`${API_BASE}/expenses`, {
-      headers: { Authorization: `Bearer ${token}` },
+      credentials: 'include',
     })
       .then((r) => r.json())
       .then((data) => {
@@ -43,7 +43,7 @@ export default function Expenses() {
       })
       .catch(() => {})
       .finally(() => setLoading(false));
-  }, [token]);
+  }, [user]);
 
   useEffect(() => {
     fetchExpenses();
@@ -61,8 +61,8 @@ export default function Expenses() {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
       },
+      credentials: 'include',
       body: JSON.stringify({ category, amount: Number(amount), note, date }),
     })
       .then((r) => {
@@ -82,7 +82,7 @@ export default function Expenses() {
     if (!confirm('Delete this expense?')) return;
     fetch(`${API_BASE}/expenses/${id}`, {
       method: 'DELETE',
-      headers: { Authorization: `Bearer ${token}` },
+      credentials: 'include',
     })
       .then((r) => {
         if (!r.ok) throw new Error('Failed to delete');
@@ -116,7 +116,7 @@ export default function Expenses() {
         className="p-6 border border-[#E2EAE0]"
       >
         <div className="text-xs font-semibold text-[#647868] uppercase tracking-wider mb-1">Total Operating Expenses</div>
-        <div className="text-3xl font-serif font-bold text-[#84CC16]">
+        <div className="text-3xl font-serif font-bold text-[#15803D]">
           <AnimatedCounter value={total} prefix="₹" duration={1200} />
         </div>
       </SpotlightCard>
@@ -135,8 +135,8 @@ export default function Expenses() {
       {showForm && (
         <div className="agri-glass-card p-6 space-y-4">
           <div className="flex items-center justify-between pb-3 border-b border-[#E2EAE0]">
-            <h3 className="text-xs font-semibold text-[#84CC16] uppercase tracking-wider">Record New Expense</h3>
-            <button onClick={() => { setShowForm(false); setError(''); }} className="text-[#647868] hover:text-white cursor-pointer">
+            <h3 className="text-xs font-semibold text-[#15803D] uppercase tracking-wider">Record New Expense</h3>
+            <button onClick={() => { setShowForm(false); setError(''); }} className="text-[#647868] hover:text-[#14331B] cursor-pointer">
               <X size={18} />
             </button>
           </div>
@@ -186,7 +186,7 @@ export default function Expenses() {
                 required
               />
             </div>
-            {error && <p className="text-xs text-red-400">{error}</p>}
+            {error && <p className="text-xs text-red-700">{error}</p>}
             <button
               type="submit"
               disabled={submitting}
@@ -200,7 +200,7 @@ export default function Expenses() {
 
       {/* Expense list */}
       <div className="agri-glass-card p-6 space-y-4">
-        <h3 className="text-xs font-semibold text-[#84CC16] uppercase tracking-wider pb-2 border-b border-[#E2EAE0]">
+        <h3 className="text-xs font-semibold text-[#15803D] uppercase tracking-wider pb-2 border-b border-[#E2EAE0]">
           Recorded Expense Ledger
         </h3>
 
@@ -219,7 +219,7 @@ export default function Expenses() {
               <div key={item.id} className="flex items-center gap-3 bg-[#F7FAF5] border border-[#E2EAE0] rounded-xl p-3.5 hover:border-[#CBD8C7] transition">
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-0.5">
-                    <span className="text-[10px] bg-[#84CC16]/20 text-[#BEF264] border border-[#84CC16]/30 font-medium px-2 py-0.5 rounded-full">
+                    <span className="text-[10px] bg-[#84CC16]/20 text-[#1B4332] border border-[#84CC16]/30 font-medium px-2 py-0.5 rounded-full">
                       {item.category}
                     </span>
                     <span className="text-[11px] text-[#647868]">{formatDate(item.date)}</span>
@@ -233,7 +233,7 @@ export default function Expenses() {
                 </div>
                 <button
                   onClick={() => handleDelete(item.id)}
-                  className="text-[#647868] hover:text-red-400 transition shrink-0 cursor-pointer p-1"
+                  className="text-[#647868] hover:text-red-700 transition shrink-0 cursor-pointer p-1"
                   title="Delete"
                 >
                   <Trash2 size={15} />

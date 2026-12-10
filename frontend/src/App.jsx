@@ -27,7 +27,8 @@ import {
   ShieldAlert,
   Scale,
   Clock,
-  FileText
+  FileText,
+  ShieldCheck
 } from 'lucide-react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { LocationProvider, useFarmLocation } from './context/LocationContext';
@@ -56,21 +57,21 @@ import CropRotation from './pages/CropRotation';
 import PestRadar from './pages/PestRadar';
 import CropCompare from './pages/CropCompare';
 import GrowthTracker from './pages/GrowthTracker';
-import AdaptiveIntelligence from './pages/AdaptiveIntelligence';
+import AdminMandi from './pages/AdminMandi';
 import NotFound from './pages/NotFound';
+
+function AdminRoute({ children }) {
+  const { user, loading } = useAuth();
+  if (loading) return null;
+  if (!user || user.role !== 'admin') {
+    return <Navigate to="/" replace />;
+  }
+  return children;
+}
 
 const navSections = [
   { icon: Home, label: 'Home', path: '/', routes: ['/'] },
-  {
-    icon: MessageCircle,
-    label: 'AI Assistant',
-    path: '/ai-assistant',
-    routes: ['/ai-assistant', '/adaptive-intelligence'],
-    tabs: [
-      { icon: MessageCircle, label: 'AI Assistant', path: '/ai-assistant' },
-      { icon: Cpu, label: 'Adaptive AI', path: '/adaptive-intelligence' },
-    ],
-  },
+  { icon: MessageCircle, label: 'AI Assistant', path: '/ai-assistant', routes: ['/ai-assistant'] },
   {
     icon: Sprout,
     label: 'Crop & Field',
@@ -221,6 +222,30 @@ function Sidebar({ open, onClose, collapsed, onToggleCollapse }) {
               </Link>
             );
           })}
+          {user?.role === 'admin' && (
+            <Link
+              to="/admin/mandi"
+              onClick={onClose}
+              title={collapsed ? 'Admin Mandi' : undefined}
+              className={`group relative flex items-center ${
+                collapsed ? 'justify-center px-2 py-2.5' : 'gap-3 px-3 py-2.5'
+              } rounded-xl text-[13px] transition-all duration-150 select-none ${
+                location.pathname === '/admin/mandi'
+                  ? 'bg-[#EBF4E7] text-[#14331B] font-semibold'
+                  : 'text-[#4F6354] font-medium hover:text-[#14331B] hover:bg-[#F5F8F3]'
+              }`}
+            >
+              {location.pathname === '/admin/mandi' && !collapsed && (
+                <span className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 bg-[#1B4332] rounded-r-full" />
+              )}
+              <ShieldCheck
+                size={18}
+                strokeWidth={location.pathname === '/admin/mandi' ? 2.2 : 1.75}
+                className={location.pathname === '/admin/mandi' ? 'text-[#1B4332] shrink-0' : 'text-[#6D8071] group-hover:text-[#1B4332] shrink-0'}
+              />
+              {!collapsed && <span className="truncate">Admin Mandi</span>}
+            </Link>
+          )}
         </nav>
 
         {/* Desktop Collapse Toggle */}
@@ -322,8 +347,6 @@ function TopHeaderNav() {
       navigate('/crop-compare');
     } else if (query.includes('growth') || query.includes('stage') || query.includes('track') || query.includes('timeline')) {
       navigate('/growth-tracker');
-    } else if (query.includes('adaptive') || query.includes('kb') || query.includes('feedback')) {
-      navigate('/adaptive-intelligence');
     } else if (query.includes('crop') || query.includes('recom') || query.includes('plant')) {
       navigate('/crop-recommendation');
     } else if (query.includes('disease') || query.includes('leaf') || query.includes('scan')) {
@@ -361,10 +384,10 @@ function TopHeaderNav() {
   };
 
   return (
-    <header className="hidden sm:flex items-center justify-between px-6 py-3 bg-white/95 backdrop-blur-md border-b border-[#E2E8DF] sticky top-0 z-30">
-      <div className="flex items-center gap-3">
+    <header className="hidden sm:flex items-center justify-between gap-3 px-6 py-3 bg-white/95 backdrop-blur-md border-b border-[#E2E8DF] sticky top-0 z-30">
+      <div className="flex items-center gap-2.5 min-w-0">
         {/* Dynamic Season Pill */}
-        <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E6F4EA] border border-[#B7DFC3] text-xs text-[#163020] font-semibold">
+        <div className="hidden lg:flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E6F4EA] border border-[#B7DFC3] text-xs text-[#163020] font-semibold whitespace-nowrap shrink-0">
           <span className="w-1.5 h-1.5 rounded-full bg-[#2F855A]" />
           <Sprout size={13} className="text-[#2F855A]" />
           <span>{getDynamicSeason()}</span>
@@ -373,15 +396,15 @@ function TopHeaderNav() {
         {/* Location Dropdown Pill */}
         <button
           onClick={openLocationModal}
-          className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FAF9F5] border border-[#E2E8DF] hover:border-[#2F855A] text-xs text-[#1A2E22] font-medium transition cursor-pointer"
+          className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FAF9F5] border border-[#E2E8DF] hover:border-[#2F855A] text-xs text-[#1A2E22] font-medium transition cursor-pointer whitespace-nowrap shrink-0"
         >
           <span className="text-[#2F855A]">📍</span>
-          <span>{savedLocation?.name || t.setLocation}</span>
+          <span className="max-w-[140px] truncate">{savedLocation?.name || t.setLocation}</span>
           <ChevronDown size={13} className="text-[#7A8B7E]" />
         </button>
 
         {/* Language Switcher — Two Languages Only: मराठी & English */}
-        <div className="flex items-center bg-[#F4F6F0] border border-[#E2E8DF] rounded-full p-0.5 text-xs font-semibold">
+        <div className="flex items-center bg-[#F4F6F0] border border-[#E2E8DF] rounded-full p-0.5 text-xs font-semibold shrink-0">
           {[
             { code: 'mr', label: 'मराठी' },
             { code: 'en', label: 'English' },
@@ -390,7 +413,7 @@ function TopHeaderNav() {
               key={l.code}
               type="button"
               onClick={() => setLang(l.code)}
-              className={`px-3 py-1 rounded-full transition cursor-pointer ${
+              className={`px-3 py-1 rounded-full transition cursor-pointer whitespace-nowrap ${
                 lang === l.code
                   ? 'bg-[#1E422B] text-white shadow-xs'
                   : 'text-[#4A5D50] hover:text-[#163020]'
@@ -402,23 +425,23 @@ function TopHeaderNav() {
         </div>
       </div>
 
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-3 shrink-0">
         {/* Global Search Bar */}
-        <form onSubmit={handleSearchSubmit} className="relative">
+        <form onSubmit={handleSearchSubmit} className="relative hidden md:block">
           <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#7A8B7E]" />
           <input
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder={t.searchPlaceholder}
-            className="w-56 lg:w-64 bg-[#FAF9F5] border border-[#E2E8DF] focus:border-[#2F855A] rounded-full pl-9 pr-4 py-1.5 text-xs text-[#1A2E22] placeholder-[#7A8B7E] focus:outline-none transition"
+            className="w-44 lg:w-60 bg-[#FAF9F5] border border-[#E2E8DF] focus:border-[#2F855A] rounded-full pl-9 pr-4 py-1.5 text-xs text-[#1A2E22] placeholder-[#7A8B7E] focus:outline-none transition"
           />
         </form>
 
         {/* Avatar */}
         <Link
           to="/profile"
-          className="w-8 h-8 rounded-full bg-[#1E422B] flex items-center justify-center text-white text-xs font-bold hover:bg-[#2F855A] transition"
+          className="w-8 h-8 rounded-full bg-[#1E422B] flex items-center justify-center text-white text-xs font-bold hover:bg-[#2F855A] transition shrink-0"
         >
           {user?.name?.charAt(0).toUpperCase() || 'A'}
         </Link>
@@ -432,6 +455,11 @@ function ProtectedLayout() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const { user, loading } = useAuth();
   const { lang, setLang, t } = useLanguage();
+  const location = useLocation();
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [location.pathname]);
 
   if (loading) {
     return (
@@ -509,11 +537,11 @@ function ProtectedLayout() {
             <Route path="/pest-radar" element={<PestRadar />} />
             <Route path="/crop-compare" element={<CropCompare />} />
             <Route path="/growth-tracker" element={<GrowthTracker />} />
-            <Route path="/adaptive-intelligence" element={<AdaptiveIntelligence />} />
             <Route path="/expenses" element={<Expenses />} />
             <Route path="/soil-card-ocr" element={<SoilCardOCR />} />
             <Route path="/farm-budget" element={<FarmBudgetPlanner />} />
             <Route path="/profile" element={<Profile />} />
+            <Route path="/admin/mandi" element={<AdminRoute><AdminMandi /></AdminRoute>} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </main>

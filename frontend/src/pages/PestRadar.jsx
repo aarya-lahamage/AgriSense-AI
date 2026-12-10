@@ -35,7 +35,7 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 
 export default function PestRadar() {
   const { savedLocation } = useFarmLocation();
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const [selectedCrop, setSelectedCrop] = useState('cotton');
   const [currentMonth, setCurrentMonth] = useState(new Date().getMonth() + 1);
   const [radarData, setRadarData] = useState(null);
@@ -63,13 +63,13 @@ export default function PestRadar() {
   const getRiskColor = (level) => {
     switch (level) {
       case 'critical':
-        return { text: 'text-rose-400', bg: 'bg-rose-500/20', border: 'border-rose-500/40', badge: 'bg-rose-500 text-white' };
+        return { text: 'text-rose-700', bg: 'bg-rose-500/20', border: 'border-rose-500/40', badge: 'bg-rose-500 text-white' };
       case 'high':
-        return { text: 'text-amber-400', bg: 'bg-amber-500/20', border: 'border-amber-500/40', badge: 'bg-amber-500 text-black' };
+        return { text: 'text-amber-700', bg: 'bg-amber-500/20', border: 'border-amber-500/40', badge: 'bg-amber-500 text-black' };
       case 'moderate':
         return { text: 'text-yellow-300', bg: 'bg-yellow-500/20', border: 'border-yellow-500/30', badge: 'bg-yellow-500 text-black' };
       default:
-        return { text: 'text-[#84CC16]', bg: 'bg-[#84CC16]/20', border: 'border-[#84CC16]/30', badge: 'bg-[#84CC16] text-black' };
+        return { text: 'text-[#15803D]', bg: 'bg-[#84CC16]/20', border: 'border-[#84CC16]/30', badge: 'bg-[#84CC16] text-black' };
     }
   };
 
@@ -92,19 +92,19 @@ export default function PestRadar() {
           </div>
 
           {/* Quick Weather Snapshot */}
-          <div className="flex items-center gap-2.5 bg-black/40 backdrop-blur-md px-4 py-2.5 rounded-2xl border border-[#E2EAE0] text-xs text-[#5A6F5E] self-start md:self-auto">
+          <div className="flex items-center gap-2.5 bg-white/10 backdrop-blur-md px-4 py-2.5 rounded-2xl border border-white/20 text-xs text-[#D8F3DC] self-start md:self-auto">
             <div className="flex items-center gap-1">
-              <Thermometer size={14} className="text-[#84CC16]" />
+              <Thermometer size={14} className="text-[#BEF264]" />
               <span className="font-semibold text-white">{temp}°C</span>
             </div>
-            <span className="text-white/20">|</span>
+            <span className="text-white/30">|</span>
             <div className="flex items-center gap-1">
-              <Droplets size={14} className="text-sky-400" />
+              <Droplets size={14} className="text-[#7DD3FC]" />
               <span className="font-semibold text-white">{humidity}% RH</span>
             </div>
-            <span className="text-white/20">|</span>
+            <span className="text-white/30">|</span>
             <div className="flex items-center gap-1">
-              <Calendar size={14} className="text-amber-400" />
+              <Calendar size={14} className="text-[#FDE68A]" />
               <span className="font-semibold text-white">{t.pestRadarPage.months[currentMonth - 1]}</span>
             </div>
           </div>
@@ -128,8 +128,8 @@ export default function PestRadar() {
                 onClick={() => setSelectedCrop(c.key)}
                 className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 ${
                   selectedCrop === c.key
-                    ? 'bg-[#84CC16] text-[#070B06] shadow-[0_0_12px_rgba(132,204,22,0.4)]'
-                    : 'bg-[#F3F7F1] text-[#3D5242] hover:bg-[#EBF2E8] hover:text-white border border-[#E2EAE0]'
+                    ? 'bg-[#1B4332] text-white shadow-[0_0_12px_rgba(132,204,22,0.4)]'
+                    : 'bg-[#F3F7F1] text-[#3D5242] hover:bg-[#EBF2E8] hover:text-[#14331B] border border-[#E2EAE0]'
                 }`}
               >
                 <span>{c.icon}</span>
@@ -147,7 +147,7 @@ export default function PestRadar() {
             </span>
             <button
               onClick={() => setCurrentMonth(new Date().getMonth() + 1)}
-              className="text-[11px] text-[#84CC16] hover:underline"
+              className="text-[11px] text-[#15803D] hover:underline"
             >
               {t.pestRadarPage.resetCurrent.replace('{month}', t.pestRadarPage.months[new Date().getMonth()])}
             </button>
@@ -164,7 +164,7 @@ export default function PestRadar() {
                   className={`py-1.5 rounded-lg text-xs font-semibold transition text-center relative ${
                     isSelected
                       ? 'bg-gradient-to-b from-[#84CC16] to-[#65A30D] text-[#070B06] font-bold shadow-md'
-                      : 'bg-[#F3F7F1] text-[#5A6F5E] hover:bg-[#EBF2E8] hover:text-white border border-[#EEF2EC]'
+                      : 'bg-[#F3F7F1] text-[#5A6F5E] hover:bg-[#EBF2E8] hover:text-[#14331B] border border-[#EEF2EC]'
                   }`}
                 >
                   {t.pestRadarPage.months[idx]}
@@ -221,7 +221,7 @@ export default function PestRadar() {
                   </span>
                 </div>
               </div>
-              <div className="w-10 h-10 rounded-2xl bg-amber-500/20 text-amber-400 flex items-center justify-center">
+              <div className="w-10 h-10 rounded-2xl bg-amber-500/20 text-amber-700 flex items-center justify-center">
                 <AlertTriangle size={20} />
               </div>
             </div>
@@ -236,12 +236,12 @@ export default function PestRadar() {
                 <span className="text-[11px] text-[#647868] uppercase tracking-wider font-semibold">
                   {t.pestRadarPage.weatherAmp}
                 </span>
-                <div className="text-sm font-semibold text-[#BEF264] mt-1 flex items-center gap-1.5">
-                  <Zap size={14} className="text-[#84CC16]" />
+                <div className="text-sm font-semibold text-[#1B4332] mt-1 flex items-center gap-1.5">
+                  <Zap size={14} className="text-[#15803D]" />
                   <span>{radarData.pests.some(p => p.weather_boost > 0) ? t.pestRadarPage.weatherElevating : t.pestRadarPage.benignClimate}</span>
                 </div>
               </div>
-              <div className="w-10 h-10 rounded-2xl bg-[#84CC16]/20 text-[#BEF264] flex items-center justify-center">
+              <div className="w-10 h-10 rounded-2xl bg-[#84CC16]/20 text-[#1B4332] flex items-center justify-center">
                 <Sparkles size={20} />
               </div>
             </div>
@@ -252,7 +252,7 @@ export default function PestRadar() {
       {/* Pest Cards List */}
       <div className="space-y-4">
         <h3 className="font-serif text-lg font-bold text-[#14331B] flex items-center gap-2">
-          <Bug size={18} className="text-[#84CC16]" />
+          <Bug size={18} className="text-[#15803D]" />
           <span>{t.pestRadarPage.scoutedHeading}</span>
         </h3>
 
@@ -283,80 +283,120 @@ export default function PestRadar() {
                           {pest.type}
                         </span>
                       </div>
-                      <p className="text-xs text-[#5A6F5E] mt-0.5">
-                        <span className="text-[#84CC16] font-semibold">{t.pestRadarPage.criticalWindow}</span> {pest.critical_stage}
+                      <p className="text-xs text-[#3D5242] mt-1">
+                        <span className="text-[#15803D] font-semibold">
+                          {lang === 'mr' ? 'पीक अवस्था (कधी धोका असतो):' : 'When it usually appears:'}
+                        </span>{' '}
+                        {pest.critical_stage}
                       </p>
                     </div>
                   </div>
 
                   {/* Current Risk Badge */}
                   <div className="flex sm:flex-col items-center sm:items-end justify-between gap-1">
-                    <span className="text-[10px] uppercase font-bold text-[#647868]">{t.pestRadarPage.riskLevel}</span>
+                    <span className="text-xs font-bold text-[#4A6150]">
+                      {lang === 'mr' ? 'या महिन्याचा अंदाज' : 'Estimated Risk'}
+                    </span>
                     <div className="flex items-center gap-2">
-                      <span className={`text-base font-serif font-bold ${riskStyle.text}`}>
+                      <span className={`text-lg font-serif font-bold ${riskStyle.text}`}>
                         {pest.adjusted_risk}%
                       </span>
-                      <span className={`text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full ${riskStyle.badge}`}>
+                      <span className={`text-xs font-bold uppercase px-2.5 py-0.5 rounded-full ${riskStyle.badge}`}>
                         {t.pestRadarPage.riskLevels[pest.risk_level] || pest.risk_level}
                       </span>
                     </div>
                   </div>
                 </div>
 
+                {/* Higher risk plain-language advisory */}
+                {pest.adjusted_risk >= 40 && (
+                  <div className="bg-[#FEF2F2] border border-[#FECACA] rounded-xl p-3 text-xs text-[#991B1B] font-medium">
+                    {lang === 'mr'
+                      ? 'या महिन्यात पिकावर रोग किंवा किडीचा धोका जास्त असू शकतो. तुमच्या पिकाची नियमित तपासणी करा.'
+                      : 'This month may have a higher chance of crop disease or pests. Check your plants regularly.'}
+                  </div>
+                )}
+
                 {/* Weather boost notification if present */}
                 {pest.weather_boost > 0 && (
-                  <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 text-xs text-amber-300 flex items-start gap-2">
-                    <AlertTriangle size={15} className="shrink-0 mt-0.5 text-amber-400" />
+                  <div className="bg-[#FFFBEB] border border-[#FDE68A] rounded-xl p-3 text-xs text-[#92400E] flex items-start gap-2">
+                    <AlertTriangle size={15} className="shrink-0 mt-0.5 text-amber-700" />
                     <div>
                       <span className="font-semibold">
-                        {t.pestRadarPage.microclimateAlert.replace('{boost}', pest.weather_boost)}
+                        {lang === 'mr'
+                          ? `आजच्या हवामानामुळे धोका +${pest.weather_boost}% वाढला आहे: `
+                          : `Today's weather increases risk by +${pest.weather_boost}%: `}
                       </span>
                       {pest.weather_factors.join('; ')}
                     </div>
                   </div>
                 )}
 
-                {/* 12-Month Outbreak Heatmap */}
-                <div className="space-y-1.5">
-                  <span className="text-[11px] font-semibold text-[#647868] uppercase tracking-wider block">
-                    {t.pestRadarPage.heatmapProfile}
-                  </span>
-                  <div className="grid grid-cols-12 gap-1 pt-1">
+                {/* 12-Month Risk Profile */}
+                <div className="space-y-2.5">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-[#14331B]">
+                      {lang === 'mr'
+                        ? 'महिनानिहाय कीड व रोग धोका (% म्हणजे त्या महिन्यात रोग येण्याची अंदाजे शक्यता)'
+                        : 'Monthly Risk (% = estimated chance of pest/disease in that month)'}
+                    </span>
+                    <div className="flex flex-wrap items-center gap-3 text-[11px] font-semibold text-[#3D5242]">
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="w-3 h-3 rounded bg-[#DCFCE7] border border-[#86EFAC] inline-block" />
+                        {lang === 'mr' ? 'कमी (<30%)' : 'Low (<30%)'}
+                      </span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="w-3 h-3 rounded bg-[#F59E0B] inline-block" />
+                        {lang === 'mr' ? 'मध्यम (30–59%)' : 'Medium (30–59%)'}
+                      </span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="w-3 h-3 rounded bg-[#DC2626] inline-block" />
+                        {lang === 'mr' ? 'जास्त (60%+)' : 'High (60%+)'}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-6 sm:grid-cols-12 gap-1.5 pt-1">
                     {pest.monthly_data.map((m) => {
                       const isHigh = m.risk >= 60;
                       const isMed = m.risk >= 30;
                       return (
                         <div key={m.month} className="flex flex-col items-center gap-1">
                           <div
-                            className={`w-full h-8 rounded-md flex items-center justify-center text-[10px] font-bold transition-transform ${
-                              m.is_current ? 'ring-2 ring-white scale-105 shadow-md' : ''
+                            className={`w-full h-9 rounded-lg flex items-center justify-center text-xs font-bold transition-transform ${
+                              m.is_current ? 'ring-2 ring-[#1B4332] scale-105 shadow-sm' : ''
                             } ${
                               isHigh
-                                ? 'bg-gradient-to-t from-rose-600 to-rose-500 text-white'
+                                ? 'bg-[#DC2626] text-white'
                                 : isMed
-                                ? 'bg-gradient-to-t from-amber-600 to-amber-500 text-white'
+                                ? 'bg-[#F59E0B] text-white'
                                 : m.risk > 0
-                                ? 'bg-gradient-to-t from-[#2A4020] to-[#3B5B2D] text-[#3D5242]'
-                                : 'bg-[#F3F7F1] text-white/30'
+                                ? 'bg-[#DCFCE7] border border-[#86EFAC] text-[#14532D]'
+                                : 'bg-[#F3F7F1] border border-[#E2EAE0] text-[#5A6F5E]'
                             }`}
-                            title={`${m.month_name}: ${m.risk}% baseline risk`}
+                            title={`${m.month_name}: ${m.risk}%`}
                           >
-                            {m.risk > 0 ? `${m.risk}` : '—'}
+                            {m.risk > 0 ? `${m.risk}%` : '0%'}
                           </div>
-                          <span className={`text-[9px] font-semibold ${m.is_current ? 'text-[#84CC16]' : 'text-[#7A8B7E]'}`}>
+                          <span className={`text-[11px] font-semibold ${m.is_current ? 'text-[#15803D] font-bold' : 'text-[#4A6150]'}`}>
                             {m.month_name}
                           </span>
                         </div>
                       );
                     })}
                   </div>
+                  <p className="text-[11px] text-[#5A6F5E]">
+                    {lang === 'mr'
+                      ? 'टीप: हे आकडे महाराष्ट्र कृषी हंगामातील अंदाजावर आधारित आहेत, थेट शेतातील सेन्सर मोजमाप नाहीत.'
+                      : 'Note: Monthly percentages are seasonal Maharashtra estimates (not live field sensor readings).'}
+                  </p>
                 </div>
 
                 {/* Agronomic Action Banner */}
                 <div className="bg-[#F7FAF5] border border-[#E2EAE0] rounded-xl p-3.5 flex items-start gap-2.5">
-                  <CheckCircle2 size={16} className="text-[#84CC16] shrink-0 mt-0.5" />
+                  <CheckCircle2 size={16} className="text-[#15803D] shrink-0 mt-0.5" />
                   <div className="text-xs">
-                    <span className="font-bold text-[#84CC16] uppercase tracking-wider text-[10px] block mb-0.5">
+                    <span className="font-bold text-[#15803D] uppercase tracking-wider text-[10px] block mb-0.5">
                       {t.pestRadarPage.controlProtocol}
                     </span>
                     <span className="text-[#3D5242] leading-relaxed">{pest.action}</span>

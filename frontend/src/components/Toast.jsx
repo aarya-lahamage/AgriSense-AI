@@ -18,8 +18,8 @@ export default function Toast({ message, type = 'success', onClose }) {
   if (!visible) return null;
 
   const style = type === 'error'
-    ? 'bg-[#2A0F0D]/90 border-[#EF4444]/40 text-[#FCA5A5] shadow-[0_8px_32px_rgba(239,68,68,0.25)]'
-    : 'bg-[#0F2913]/90 border-[#22C55E]/40 text-[#BEF264] shadow-[0_8px_32px_rgba(34,197,94,0.25)]';
+    ? 'bg-red-700 border-red-800 text-white shadow-lg'
+    : 'bg-[#1B4332] border-[#14331B] text-white shadow-lg';
 
   return (
     <div

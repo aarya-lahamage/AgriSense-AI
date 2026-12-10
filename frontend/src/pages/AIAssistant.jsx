@@ -12,7 +12,8 @@ import {
   ThumbsUp,
   ThumbsDown,
   ShieldCheck,
-  Check
+  Check,
+  RefreshCw
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -21,21 +22,33 @@ import ShinyText from '../components/ShinyText';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000';
 
-const QUICK_QUESTIONS = [
-  'सोयाबीन पिकासाठी पेरणीवेळी खताचे योग्य प्रमाण काय असावे?',
-  'कपाशीवरील गुलाबी बोंडअळीच्या नियंत्रणासाठी काय उपाय करावा?',
-  'कांदा पिकावरील करपा रोगासाठी प्रभावी फवारणी कोणती?',
-  'How can I improve soil electrical conductivity (EC) safely?',
-];
+const QUICK_QUESTIONS_BY_LANG = {
+  mr: [
+    'सोयाबीन पिकासाठी पेरणीवेळी खताचे योग्य प्रमाण काय असावे?',
+    'कपाशीवरील गुलाबी बोंडअळीच्या नियंत्रणासाठी काय उपाय करावा?',
+    'कांदा पिकावरील करपा रोगासाठी प्रभावी फवारणी कोणती?',
+    'जमिनीची क्षारता (EC) सुरक्षितपणे कशी सुधारावी?',
+  ],
+  en: [
+    'What is the recommended fertilizer dose for Soybean at sowing?',
+    'How can I control Pink Bollworm in Cotton safely?',
+    'Which spray works best for Purple Blotch in Onion?',
+    'How can I improve soil electrical conductivity (EC) safely?',
+  ],
+};
 
-function makeWelcomeMessage(name) {
+function makeWelcomeMessage(name, lang) {
+  const isMr = lang === 'mr';
   return {
     role: 'assistant',
-    text: `Namaste${name ? `, ${name}` : ''}! I am your AgriSense AI Agronomist. Ask me about crop nutrition, pest outbreaks, weather spraying windows, APMC mandi rates, or government subsidies in Marathi, Hindi, or English.`,
+    source: 'welcome',
+    text: isMr
+      ? `नमस्कार${name ? `, ${name}` : ''}! मी तुमचा AgriSense शेती मदतनीस आहे. पिके, खते, कीड-रोग, हवामान किंवा सरकारी योजनांबद्दल मराठी, हिंदी किंवा इंग्रजीत विचारा. (टीप: हा AI सल्ला मदतीसाठी आहे — मोठ्या निर्णयासाठी स्थानिक कृषी केंद्राचा सल्ला घ्या.)`
+      : `Namaste${name ? `, ${name}` : ''}! I am your AgriSense Farming Helper. Ask me in simple Marathi, Hindi, or English about crops, fertilizers, pests, weather, or government schemes. (Note: AI answers are helpful guidance — confirm major farm decisions with your local Krishi Kendra.)`,
     suggestions: [
-      { label: 'Recommend a crop', path: '/crop-recommendation' },
-      { label: 'Scan leaf for disease', path: '/disease-detection' },
-      { label: 'Check Weather Forecast', path: '/weather-advisory' },
+      { label: isMr ? 'कोणते पीक घ्यावे?' : 'Which crop should I grow?', path: '/crop-recommendation' },
+      { label: isMr ? 'तुमचे पीक तपासा' : 'Check your plant', path: '/disease-detection' },
+      { label: isMr ? 'पुढील हवामान पहा' : 'Check upcoming weather', path: '/weather-advisory' },
     ],
   };
 }
@@ -43,11 +56,12 @@ function makeWelcomeMessage(name) {
 function AIAssistant() {
   const { user } = useAuth();
   const { lang, t } = useLanguage();
-  const [messages, setMessages] = useState(() => [makeWelcomeMessage(user?.name)]);
+  const [messages, setMessages] = useState(() => [makeWelcomeMessage(user?.name, lang)]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [speakingIdx, setSpeakingIdx] = useState(null);
   const [error, setError] = useState('');
+  const [lastQuery, setLastQuery] = useState('');
   const bottomRef = useRef(null);
   const inputRef = useRef(null);
 
@@ -55,15 +69,21 @@ function AIAssistant() {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
   }, [messages, loading]);
 
-  const handleSend = async (messageText) => {
+  const handleSend = async (messageText, isRetry = false) => {
     const query = (messageText || input).trim();
     if (!query || loading) return;
 
     setError('');
-    const userMessage = { role: 'user', text: query };
-    setMessages((prev) => [...prev, userMessage]);
-    setInput('');
+    setLastQuery(query);
+    if (!isRetry) {
+      const userMessage = { role: 'user', text: query };
+      setMessages((prev) => [...prev, userMessage]);
+      setInput('');
+    }
     setLoading(true);
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 25000);
 
     try {
       const historyPayload = messages
@@ -72,6 +92,7 @@ function AIAssistant() {
       const response = await fetch(`${API_BASE}/assistant/query`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
         body: JSON.stringify({
           message: lang === 'mr' ? `${query} (Please reply in simple Marathi)` : query,
           history: historyPayload,
@@ -79,57 +100,48 @@ function AIAssistant() {
       });
 
       if (!response.ok) {
-        throw new Error(t.ai.serviceUnavailable);
+        throw new Error(
+          lang === 'mr'
+            ? 'सध्या सल्लागार सेवेत अडचण आहे. कृपया पुन्हा प्रयत्न करा.'
+            : 'The farming helper could not respond right now. Please try again.'
+        );
       }
 
       const data = await response.json();
       const assistantMessage = {
         role: 'assistant',
-        text: data.replyPrimary || data.replyAlternate || t.ai.processError,
+        source: data.source || 'ai_gemini',
+        text: data.replyPrimary || data.reply || data.replyAlternate || t.ai.processError,
         suggestions: data.suggestions || [],
-        grounding: data.grounding || null,
-        queryForFeedback: query,
-        feedbackGiven: null,
       };
       setMessages((prev) => [...prev, assistantMessage]);
     } catch (err) {
-      setError(err.message || t.ai.genericError);
+      if (err.name === 'AbortError') {
+        setError(
+          lang === 'mr'
+            ? 'उत्तर मिळायला जास्त वेळ लागला. कृपया पुन्हा प्रयत्न करा.'
+            : 'The request took too long. Please check your connection and try again.'
+        );
+      } else {
+        setError(
+          lang === 'mr'
+            ? 'सर्व्हरशी संपर्क होऊ शकला नाही. कृपया सर्व्हर सुरू आहे का ते तपासा किंवा पुन्हा प्रयत्न करा.'
+            : 'Could not reach the AgriSense server. Please check that the backend is running and try again.'
+        );
+      }
     } finally {
+      clearTimeout(timeoutId);
       setLoading(false);
       inputRef.current?.focus();
-    }
-  };
-
-  const handleFeedback = async (idx, helpful) => {
-    const msg = messages[idx];
-    if (!msg || msg.feedbackGiven !== undefined && msg.feedbackGiven !== null) return;
-
-    try {
-      await fetch(`${API_BASE}/adaptive/feedback`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          query: msg.queryForFeedback || 'General inquiry',
-          response: msg.text,
-          helpful,
-          farmer_name: user?.name || 'Farmer',
-          language: 'mr'
-        })
-      });
-
-      setMessages((prev) =>
-        prev.map((m, i) => (i === idx ? { ...m, feedbackGiven: helpful } : m))
-      );
-    } catch (err) {
-      console.error('Failed to submit feedback', err);
     }
   };
 
   const handleClear = () => {
     stopSpeech();
     setSpeakingIdx(null);
-    setMessages([makeWelcomeMessage(user?.name)]);
+    setMessages([makeWelcomeMessage(user?.name, lang)]);
     setError('');
+    setLastQuery('');
   };
 
   const handleSpeak = (idx, text) => {
@@ -143,12 +155,12 @@ function AIAssistant() {
   };
 
   return (
-    <div className="w-full max-w-3xl mx-auto space-y-6 pb-12 agri-animate-fade-in">
+    <div className="w-full max-w-5xl mx-auto space-y-5 pb-12 agri-animate-fade-in">
       {/* Header Banner */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#14331B] via-[#1B4332] to-[#24553F] text-white p-6 sm:p-7 shadow-[0_12px_36px_rgba(0,0,0,0.5)] border border-[#E2EAE0]">
+      <div className="relative overflow-hidden rounded-3xl agri-hero-banner text-white p-6 sm:p-7">
         <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-[#84CC16]/20 text-[#BEF264] border border-[#84CC16]/30 mb-2">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-white/10 text-[#BEF264] border border-[#4ADE80]/30 mb-2">
               <Cpu size={13} />
               <ShinyText text="Multi-Lingual Agronomic Intelligence" speed={4} className="text-[11px] font-semibold" />
             </div>
@@ -162,7 +174,7 @@ function AIAssistant() {
 
           <button
             onClick={handleClear}
-            className="self-start sm:self-auto inline-flex items-center gap-1.5 bg-[#EBF2E8] hover:bg-white/20 active:scale-95 text-xs text-white font-semibold px-4 py-2.5 rounded-xl border border-[#CBD8C7] transition shadow-sm cursor-pointer"
+            className="self-start sm:self-auto inline-flex items-center gap-1.5 bg-white/15 hover:bg-white/25 active:scale-95 text-xs text-white font-semibold px-4 py-2.5 rounded-xl border border-white/25 transition shadow-sm cursor-pointer whitespace-nowrap shrink-0"
           >
             <Trash2 size={14} />
             <span>{t.ai.clearChat}</span>
@@ -172,11 +184,11 @@ function AIAssistant() {
 
       {/* Quick Prompts */}
       <div className="flex flex-wrap gap-2">
-        {QUICK_QUESTIONS.map((q) => (
+        {(QUICK_QUESTIONS_BY_LANG[lang] || QUICK_QUESTIONS_BY_LANG.en).map((q) => (
           <button
             key={q}
             onClick={() => handleSend(q)}
-            className="text-xs font-semibold px-3.5 py-2 rounded-xl bg-[#F7FAF5] border border-[#E2EAE0] text-[#5A6F5E] hover:text-[#14331B] hover:border-[#84CC16]/40 transition shadow-xs cursor-pointer"
+            className="text-xs font-semibold px-3.5 py-2 rounded-xl bg-white border border-[#E2EAE0] text-[#4F6354] hover:text-[#14331B] hover:border-[#2F855A] transition shadow-2xs cursor-pointer"
           >
             {q}
           </button>
@@ -197,8 +209,8 @@ function AIAssistant() {
                 <div
                   className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
                     isUser
-                      ? 'bg-[#1E3319] text-[#BEF264] border border-[#84CC16]/30'
-                      : 'bg-[#84CC16]/20 text-[#BEF264] border border-[#84CC16]/30'
+                      ? 'bg-[#1B4332] text-white border border-[#14331B]'
+                      : 'bg-[#EBF4E7] text-[#1B4332] border border-[#C6DFBF]'
                   }`}
                 >
                   {isUser ? <UserIcon size={16} /> : <Bot size={16} />}
@@ -213,56 +225,25 @@ function AIAssistant() {
                 >
                   <div className="whitespace-pre-line text-[#14331B]">{m.text}</div>
 
-                  {/* Grounding source badge */}
-                  {!isUser && m.grounding && (
-                    <div className="mt-2 flex items-center gap-1.5 text-[10px] text-[#84CC16]/80">
-                      <ShieldCheck size={11} />
-                      <span className="font-semibold">{t.ai.grounded}</span>
-                      <span className="text-[#5A6F5E]">{m.grounding.source || t.ai.adaptiveKb}</span>
-                      {m.grounding.verified_by && (
-                        <span className="text-[#6D8071]">· {m.grounding.verified_by}</span>
-                      )}
-                    </div>
-                  )}
-
-                  {/* Audio speak + feedback row for assistant messages */}
+                  {/* Audio speak row & source badge for assistant messages */}
                   {!isUser && (
-                    <div className="mt-3 pt-2 border-t border-[#E2EAE0] flex items-center justify-between gap-2">
+                    <div className="mt-3 pt-2 border-t border-[#E2EAE0] flex items-center justify-between gap-2 flex-wrap">
                       <button
                         onClick={() => handleSpeak(idx, m.text)}
-                        className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#84CC16] hover:underline cursor-pointer"
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#15803D] hover:underline cursor-pointer"
                       >
                         {speakingIdx === idx ? <VolumeX size={13} /> : <Volume2 size={13} />}
                         <span>{speakingIdx === idx ? t.ai.stop : t.ai.listen}</span>
                       </button>
-
-                      {/* Feedback buttons — only for non-welcome assistant messages */}
-                      {m.queryForFeedback && (
-                        <div className="flex items-center gap-1.5">
-                          {m.feedbackGiven !== null && m.feedbackGiven !== undefined ? (
-                            <span className="inline-flex items-center gap-1 text-[10px] text-[#84CC16] font-semibold">
-                              <Check size={11} /> {t.ai.feedbackRecorded}
-                            </span>
-                          ) : (
-                            <>
-                              <span className="text-[10px] text-[#6D8071] mr-0.5">{t.ai.helpful}</span>
-                              <button
-                                onClick={() => handleFeedback(idx, true)}
-                                title={t.ai.markHelpful}
-                                className="p-1 rounded-lg hover:bg-[#84CC16]/20 text-[#6D8071] hover:text-[#84CC16] transition cursor-pointer"
-                              >
-                                <ThumbsUp size={12} />
-                              </button>
-                              <button
-                                onClick={() => handleFeedback(idx, false)}
-                                title={t.ai.markNotHelpful}
-                                className="p-1 rounded-lg hover:bg-red-500/20 text-[#6D8071] hover:text-red-400 transition cursor-pointer"
-                              >
-                                <ThumbsDown size={12} />
-                              </button>
-                            </>
-                          )}
-                        </div>
+                      {m.source === 'ai_gemini' && (
+                        <span className="text-[11px] font-medium text-[#5A6F5E] bg-[#EEF4EB] px-2 py-0.5 rounded-full border border-[#D5E3D1]">
+                          {lang === 'mr' ? 'AI सल्ला (कृषी केंद्रात खात्री करा)' : 'AI guidance — verify locally'}
+                        </span>
+                      )}
+                      {m.source === 'rule_based_guide' && (
+                        <span className="text-[11px] font-medium text-[#1B4332] bg-[#EBF4E7] px-2 py-0.5 rounded-full border border-[#C6DFBF]">
+                          {lang === 'mr' ? 'अंगभूत शेती मार्गदर्शक' : 'Built-in farming guide'}
+                        </span>
                       )}
                     </div>
                   )}
@@ -274,7 +255,7 @@ function AIAssistant() {
                         <Link
                           key={s.path}
                           to={s.path}
-                          className="inline-flex items-center gap-1.5 text-[11px] font-bold bg-[#EBF2E8] text-[#BEF264] px-2.5 py-1 rounded-lg border border-[#E2EAE0] hover:bg-white/20 transition"
+                          className="inline-flex items-center gap-1.5 text-[11px] font-bold bg-[#EBF4E7] text-[#1B4332] px-2.5 py-1 rounded-lg border border-[#C6DFBF] hover:bg-[#DCEBD5] transition"
                         >
                           <span>{s.label}</span>
                           <ArrowRight size={11} />
@@ -288,20 +269,32 @@ function AIAssistant() {
           })}
 
           {loading && (
-            <div className="flex gap-3 items-center text-xs text-[#647868]">
-              <div className="w-8 h-8 rounded-xl bg-[#84CC16]/20 text-[#BEF264] border border-[#84CC16]/40 flex items-center justify-center animate-pulse shadow-[0_0_15px_rgba(132,204,22,0.3)]">
+            <div className="flex gap-3 items-center text-xs text-[#4F6354]">
+              <div className="w-8 h-8 rounded-xl bg-[#EBF4E7] text-[#1B4332] border border-[#C6DFBF] flex items-center justify-center">
                 <Bot size={16} />
               </div>
-              <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-[#84CC16] animate-ping" />
-                <span className="text-[#BEF264] font-medium">{t.ai.analyzing}</span>
+              <div className="inline-flex items-center gap-2 bg-[#F3F7F1] border border-[#E2EAE0] rounded-2xl px-3.5 py-2.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#1B4332] agri-typing-dot" style={{ animationDelay: '0ms' }} />
+                <span className="w-1.5 h-1.5 rounded-full bg-[#1B4332] agri-typing-dot" style={{ animationDelay: '180ms' }} />
+                <span className="w-1.5 h-1.5 rounded-full bg-[#1B4332] agri-typing-dot" style={{ animationDelay: '360ms' }} />
+                <span className="text-[#1B4332] font-semibold ml-1">{t.ai.analyzing}</span>
               </div>
             </div>
           )}
 
           {error && (
-            <div className="p-3 rounded-xl bg-red-950/40 border border-red-500/40 text-red-300 text-xs">
-              {error}
+            <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-800 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <span>{error}</span>
+              {lastQuery && (
+                <button
+                  type="button"
+                  onClick={() => handleSend(lastQuery, true)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-700 hover:bg-red-800 text-white font-semibold text-xs shrink-0 cursor-pointer"
+                >
+                  <RefreshCw size={12} />
+                  <span>{lang === 'mr' ? 'पुन्हा प्रयत्न करा' : 'Try Again'}</span>
+                </button>
+              )}
             </div>
           )}
 
@@ -309,7 +302,7 @@ function AIAssistant() {
         </div>
 
         {/* Input Bar */}
-        <div className="p-4 border-t border-[#E2EAE0] bg-[#070B06]/80">
+        <div className="p-4 border-t border-[#E2EAE0] bg-[#F7FAF5]">
           <form
             onSubmit={(e) => {
               e.preventDefault();

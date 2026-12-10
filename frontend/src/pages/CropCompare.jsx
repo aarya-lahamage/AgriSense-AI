@@ -97,8 +97,8 @@ export default function CropCompare() {
             </p>
           </div>
 
-          <div className="bg-black/40 backdrop-blur-md px-4 py-3 rounded-2xl border border-[#E2EAE0] text-xs text-[#BEF264] flex items-center gap-2">
-            <Trophy size={16} className="text-[#84CC16]" />
+          <div className="bg-white/15 backdrop-blur-md px-4 py-3 rounded-2xl border border-white/25 text-xs text-white flex items-center gap-2">
+            <Trophy size={16} className="text-[#BEF264]" />
             <span>{t.cropComparePage.benchmarkHint}</span>
           </div>
         </div>
@@ -122,8 +122,8 @@ export default function CropCompare() {
                 onClick={() => toggleCrop(c.key)}
                 className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition cursor-pointer ${
                   isSelected
-                    ? 'bg-[#84CC16] text-[#070B06] font-bold shadow-[0_0_15px_rgba(132,204,22,0.35)]'
-                    : 'bg-[#F3F7F1] text-[#3D5242] hover:bg-[#EBF2E8] hover:text-white border border-[#E2EAE0]'
+                    ? 'bg-[#1B4332] text-white font-bold shadow-[0_0_15px_rgba(132,204,22,0.35)]'
+                    : 'bg-[#F3F7F1] text-[#3D5242] hover:bg-[#EBF2E8] hover:text-[#14331B] border border-[#E2EAE0]'
                 }`}
               >
                 <span>{c.emoji}</span>
@@ -160,14 +160,14 @@ export default function CropCompare() {
                   className="p-4 border border-[#E2EAE0] flex flex-col justify-between"
                 >
                   <div>
-                    <div className="w-7 h-7 rounded-lg bg-[#84CC16]/20 text-[#BEF264] flex items-center justify-center mb-2">
+                    <div className="w-7 h-7 rounded-lg bg-[#84CC16]/20 text-[#1B4332] flex items-center justify-center mb-2">
                       <Icon size={14} />
                     </div>
                     <span className="text-[11px] font-bold text-[#14331B] block">{t.cropComparePage.dimensions[dimKey]?.label || meta.label}</span>
                     <span className="text-[9px] text-[#647868] leading-tight block mt-0.5">{t.cropComparePage.dimensions[dimKey]?.desc || meta.desc}</span>
                   </div>
 
-                  <div className="mt-3 pt-2 border-t border-[#EEF2EC] flex items-center gap-1.5 text-xs text-[#84CC16] font-semibold">
+                  <div className="mt-3 pt-2 border-t border-[#EEF2EC] flex items-center gap-1.5 text-xs text-[#15803D] font-semibold">
                     <Trophy size={12} />
                     <span className="truncate">{winnerCrop ? (t.cropComparePage.crops[winnerCrop.key] || winnerCrop.label) : '—'}</span>
                   </div>
@@ -193,7 +193,7 @@ export default function CropCompare() {
                   }`}
                 >
                   {isBestOverall && (
-                    <div className="absolute top-3 right-3 px-2.5 py-0.5 rounded-full bg-[#84CC16] text-[#070B06] text-[10px] font-bold uppercase tracking-wider flex items-center gap-1 shadow-sm">
+                    <div className="absolute top-3 right-3 px-2.5 py-0.5 rounded-full bg-[#1B4332] text-white text-[10px] font-bold uppercase tracking-wider flex items-center gap-1 shadow-sm">
                       <Trophy size={11} />
                       <span>{t.cropComparePage.bestOverall}</span>
                     </div>
@@ -212,7 +212,7 @@ export default function CropCompare() {
                   <div className="bg-[#F7FAF5] p-3 rounded-2xl border border-[#E2EAE0]">
                     <div className="flex items-center justify-between text-xs font-semibold mb-1.5">
                       <span className="text-[#647868]">{t.cropComparePage.fitIndex}</span>
-                      <span className="text-[#84CC16] font-bold">{crop.overall_score} / 100</span>
+                      <span className="text-[#15803D] font-bold">{crop.overall_score} / 100</span>
                     </div>
                     <div className="w-full bg-[#EBF2E8] h-2 rounded-full overflow-hidden">
                       <div
@@ -226,37 +226,37 @@ export default function CropCompare() {
                   <div className="space-y-2.5 text-xs">
                     <div className="flex justify-between py-1.5 border-b border-[#EEF2EC]">
                       <span className="text-[#647868]">{t.cropComparePage.duration}</span>
-                      <span className="font-semibold text-white">{crop.duration_days} {t.cropComparePage.days}</span>
+                      <span className="font-semibold text-[#14331B]">{crop.duration_days} {t.cropComparePage.days}</span>
                     </div>
                     <div className="flex justify-between py-1.5 border-b border-[#EEF2EC]">
                       <span className="text-[#647868]">{t.cropComparePage.waterReq}</span>
-                      <span className="font-semibold text-sky-400">{crop.water_need} mm ({crop.water_category})</span>
+                      <span className="font-semibold text-sky-700">{crop.water_need} mm ({crop.water_category})</span>
                     </div>
                     <div className="flex justify-between py-1.5 border-b border-[#EEF2EC]">
                       <span className="text-[#647868]">{t.cropComparePage.avgYield}</span>
-                      <span className="font-semibold text-emerald-400">{crop.avg_yield_tonnes_ha} {t.cropComparePage.tonnesHa}</span>
+                      <span className="font-semibold text-emerald-700">{crop.avg_yield_tonnes_ha} {t.cropComparePage.tonnesHa}</span>
                     </div>
                     <div className="flex justify-between py-1.5 border-b border-[#EEF2EC]">
                       <span className="text-[#647868]">{t.cropComparePage.mspRate}</span>
-                      <span className="font-semibold text-white">₹{crop.avg_msp_per_quintal} {t.cropComparePage.perQuintal}</span>
+                      <span className="font-semibold text-[#14331B]">₹{crop.avg_msp_per_quintal} {t.cropComparePage.perQuintal}</span>
                     </div>
                     <div className="flex justify-between py-1.5 border-b border-[#EEF2EC]">
                       <span className="text-[#647868]">{t.cropComparePage.inputCost}</span>
-                      <span className="font-semibold text-amber-300">₹{crop.input_cost_per_acre.toLocaleString('en-IN')}</span>
+                      <span className="font-semibold text-amber-700">₹{crop.input_cost_per_acre.toLocaleString('en-IN')}</span>
                     </div>
                     <div className="flex justify-between py-1.5 border-b border-[#EEF2EC]">
                       <span className="text-[#647868]">{t.cropComparePage.laborIntensity}</span>
-                      <span className="font-semibold text-white">{crop.labor_intensity}%</span>
+                      <span className="font-semibold text-[#14331B]">{crop.labor_intensity}%</span>
                     </div>
                     <div className="flex justify-between py-1.5 border-b border-[#EEF2EC]">
                       <span className="text-[#647868]">{t.cropComparePage.diseaseRisk}</span>
-                      <span className={`font-semibold ${crop.disease_risk >= 70 ? 'text-rose-400' : 'text-emerald-400'}`}>
+                      <span className={`font-semibold ${crop.disease_risk >= 70 ? 'text-rose-700' : 'text-emerald-700'}`}>
                         {crop.disease_risk}%
                       </span>
                     </div>
                     <div className="flex justify-between py-1.5 border-b border-[#EEF2EC]">
                       <span className="text-[#647868]">{t.cropComparePage.irrigationMethod}</span>
-                      <span className="font-semibold text-white">{crop.irrigation_method}</span>
+                      <span className="font-semibold text-[#14331B]">{crop.irrigation_method}</span>
                     </div>
                   </div>
 
@@ -276,7 +276,7 @@ export default function CropCompare() {
 
                   {/* Fun Fact / Agronomy Note */}
                   <div className="bg-[#F7FAF5] p-3 rounded-xl border border-[#E2EAE0] text-[11px] text-[#5A6F5E] flex items-start gap-2">
-                    <Info size={14} className="text-[#84CC16] shrink-0 mt-0.5" />
+                    <Info size={14} className="text-[#15803D] shrink-0 mt-0.5" />
                     <p className="leading-relaxed">{crop.fun_fact}</p>
                   </div>
                 </SpotlightCard>

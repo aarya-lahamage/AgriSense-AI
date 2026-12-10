@@ -43,6 +43,7 @@ export default function MandiRates() {
   const [selectedCrop, setSelectedCrop] = useState('');
   const [searchDistrict, setSearchDistrict] = useState('');
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [speakingId, setSpeakingId] = useState(null);
 
   // Smart Mandi Arbitrage State
@@ -85,19 +86,26 @@ export default function MandiRates() {
 
   const fetchRates = useCallback((crop = selectedCrop, district = searchDistrict) => {
     setLoading(true);
+    setError('');
     let url = `${API_BASE}/mandi-prices`;
     const params = [];
     if (crop) params.push(`crop=${encodeURIComponent(crop)}`);
-    if (district) params.push(`district=${encodeURIComponent(district)}`);
+    if (district && district.trim()) params.push(`district=${encodeURIComponent(district.trim())}`);
     if (params.length) url += `?${params.join('&')}`;
 
     fetch(url)
-      .then((res) => res.json())
+      .then(async (res) => {
+        if (!res.ok) throw new Error('Could not load mandi rates from server.');
+        return res.json();
+      })
       .then((res) => {
         setData(res.data || []);
         setUpdatedAt(res.updated_at || '');
       })
-      .catch((err) => console.error('Failed to load mandi rates', err))
+      .catch(() => {
+        setData([]);
+        setError('Could not connect to the AgriSense server to load mandi rates. Please try again.');
+      })
       .finally(() => setLoading(false));
   }, [selectedCrop, searchDistrict]);
 
@@ -109,6 +117,12 @@ export default function MandiRates() {
   const handleSearch = (e) => {
     e.preventDefault();
     fetchRates(selectedCrop, searchDistrict);
+  };
+
+  const handleResetFilters = () => {
+    setSelectedCrop('');
+    setSearchDistrict('');
+    fetchRates('', '');
   };
 
   const handleAudioAdvice = (item) => {
@@ -138,14 +152,14 @@ export default function MandiRates() {
             </h2>
             <p className="text-xs sm:text-sm text-[#D8F3DC] mt-1">
               Curated Maharashtra APMC benchmark rates, 7-day trend reference, MSP floor comparison, and regional freight arbitrage.
-              {updatedAt && <span className="block mt-1 text-[11px] text-[#BEF264]/80">Reference Snapshot: {updatedAt} (Benchmark Data)</span>}
+              {updatedAt && <span className="block mt-1 text-[11px] text-[#D8F3DC]/90">Reference Snapshot: {updatedAt} (Benchmark Data)</span>}
             </p>
           </div>
 
           <button
             onClick={() => fetchRates(selectedCrop, searchDistrict)}
             disabled={loading}
-            className="self-start sm:self-auto inline-flex items-center gap-1.5 bg-[#EBF2E8] hover:bg-white/20 active:scale-95 text-xs text-white font-semibold px-4 py-2.5 rounded-xl border border-[#CBD8C7] transition shadow-sm cursor-pointer"
+            className="self-start sm:self-auto inline-flex items-center gap-1.5 bg-[#EBF2E8] hover:bg-white/20 active:scale-95 text-xs text-[#14331B] font-semibold px-4 py-2.5 rounded-xl border border-[#CBD8C7] transition shadow-sm cursor-pointer"
           >
             <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
             <span>Update Rates</span>
@@ -161,15 +175,15 @@ export default function MandiRates() {
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#E2EAE0]">
           <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-2xl bg-[#84CC16]/20 border border-[#84CC16]/40 flex items-center justify-center text-[#BEF264] shadow-[0_0_15px_rgba(132,204,22,0.3)]">
+            <div className="w-10 h-10 rounded-2xl bg-[#84CC16]/20 border border-[#84CC16]/40 flex items-center justify-center text-[#1B4332] shadow-[0_0_15px_rgba(132,204,22,0.3)]">
               <Truck size={20} />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="font-serif text-base sm:text-lg font-bold text-white">
+                <h3 className="font-serif text-base sm:text-lg font-bold text-[#14331B]">
                   Regional Mandi Arbitrage &amp; Freight Optimizer
                 </h3>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#84CC16]/20 text-[#BEF264] border border-[#84CC16]/30">
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#84CC16]/20 text-[#1B4332] border border-[#84CC16]/30">
                   Profit Engine
                 </span>
               </div>
@@ -179,8 +193,8 @@ export default function MandiRates() {
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 text-xs text-[#647868] bg-black/40 px-3 py-1.5 rounded-xl border border-[#E2EAE0] self-start sm:self-auto">
-            <Navigation size={13} className="text-[#84CC16]" />
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-[#1B4332] bg-[#EBF4E7] px-3 py-1.5 rounded-xl border border-[#C6DFBF] self-start sm:self-auto">
+            <Navigation size={13} className="text-[#15803D]" />
             <span>Origin: {savedLocation?.name || 'Select Location'}</span>
           </div>
         </div>
@@ -240,17 +254,17 @@ export default function MandiRates() {
               <div className="space-y-1 max-w-2xl">
                 <div className="flex items-center gap-2">
                   <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${
-                    arbitrageData.is_worth_traveling ? 'bg-[#84CC16] text-[#070B06]' : 'bg-[#EBF2E8] text-[#2D4734]'
+                    arbitrageData.is_worth_traveling ? 'bg-[#1B4332] text-white' : 'bg-[#EBF2E8] text-[#2D4734]'
                   }`}>
                     {arbitrageData.is_worth_traveling ? 'Arbitrage Opportunity Found' : 'Sell Locally'}
                   </span>
                   {arbitrageData.is_worth_traveling && (
-                    <span className="text-xs font-bold text-[#84CC16]">
+                    <span className="text-xs font-bold text-[#15803D]">
                       +₹{arbitrageData.net_profit_gain.toLocaleString('en-IN')} Extra Net Gain
                     </span>
                   )}
                 </div>
-                <p className="text-xs text-white/90 leading-relaxed font-normal">
+                <p className="text-xs text-[#14331B]/90 leading-relaxed font-normal">
                   {arbitrageData.recommendation}
                 </p>
               </div>
@@ -258,10 +272,10 @@ export default function MandiRates() {
               <button
                 type="button"
                 onClick={handleSpeakArbitrage}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#EBF2E8] hover:bg-white/20 text-xs text-white/90 border border-[#DDE6DA] transition cursor-pointer shrink-0 self-end sm:self-auto"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#EBF2E8] hover:bg-white/20 text-xs text-[#14331B]/90 border border-[#DDE6DA] transition cursor-pointer shrink-0 self-end sm:self-auto"
                 title="Listen in speech"
               >
-                {speakingId === 'arbitrage' ? <VolumeX size={14} className="text-rose-400" /> : <Volume2 size={14} className="text-[#84CC16]" />}
+                {speakingId === 'arbitrage' ? <VolumeX size={14} className="text-rose-700" /> : <Volume2 size={14} className="text-[#15803D]" />}
                 <span>{speakingId === 'arbitrage' ? 'Stop' : 'Listen'}</span>
               </button>
             </div>
@@ -280,25 +294,25 @@ export default function MandiRates() {
                         key={m.market}
                         className={`p-3 rounded-xl border text-xs space-y-1.5 transition ${
                           isTop
-                            ? 'bg-[#142611] border-[#84CC16]/50 shadow-sm'
+                            ? 'bg-[#EBF4E7] border-[#1B4332] shadow-sm'
                             : 'bg-[#F7FAF5] border-[#E2EAE0]'
                         }`}
                       >
                         <div className="flex items-center justify-between">
-                          <span className="font-bold text-white truncate max-w-[130px]">{m.market}</span>
+                          <span className="font-bold text-[#14331B] truncate max-w-[130px]">{m.market}</span>
                           {isTop && (
-                            <span className="text-[9px] font-bold bg-[#84CC16] text-[#070B06] px-1.5 py-0.2 rounded-full">
+                            <span className="text-[9px] font-bold bg-[#1B4332] text-white px-1.5 py-0.2 rounded-full">
                               Best
                             </span>
                           )}
                         </div>
                         <div className="flex items-baseline justify-between text-[11px] text-[#647868]">
                           <span>{m.estimated_distance_km} km away</span>
-                          <span className="text-white font-semibold">₹{m.price_per_quintal}/q</span>
+                          <span className="text-[#14331B] font-semibold">₹{m.price_per_quintal}/q</span>
                         </div>
                         <div className="pt-1 border-t border-[#EEF2EC] flex items-center justify-between text-[11px]">
                           <span className="text-[#647868]">Freight: ₹{m.transport_freight_cost.toLocaleString('en-IN')}</span>
-                          <span className={`font-serif font-bold ${isTop ? 'text-[#84CC16]' : 'text-[#2D4734]'}`}>
+                          <span className={`font-serif font-bold ${isTop ? 'text-[#15803D]' : 'text-[#2D4734]'}`}>
                             Net: ₹{m.net_revenue.toLocaleString('en-IN')}
                           </span>
                         </div>
@@ -331,6 +345,15 @@ export default function MandiRates() {
           >
             Filter Mandis
           </button>
+          {(selectedCrop || searchDistrict.trim()) && (
+            <button
+              type="button"
+              onClick={handleResetFilters}
+              className="px-4 py-2.5 rounded-xl text-xs font-semibold bg-[#F3F7F1] text-[#14331B] border border-[#CBD5C8] hover:bg-[#EBF4E7] transition cursor-pointer"
+            >
+              Reset Filters
+            </button>
+          )}
         </form>
 
         {/* Commodity Category Tabs */}
@@ -347,8 +370,8 @@ export default function MandiRates() {
                   onClick={() => setSelectedCrop(tab.id)}
                   className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
                     isSelected
-                      ? 'bg-[#84CC16] text-[#070B06] font-bold shadow-[0_0_12px_rgba(132,204,22,0.35)]'
-                      : 'bg-[#F4F7F2] text-[#5A6F5E] hover:text-white border border-[#E2EAE0] hover:border-white/25'
+                      ? 'bg-[#1B4332] text-white font-bold shadow-[0_0_12px_rgba(132,204,22,0.35)]'
+                      : 'bg-[#F4F7F2] text-[#5A6F5E] hover:text-[#14331B] border border-[#E2EAE0] hover:border-white/25'
                   }`}
                 >
                   {tab.label}
@@ -363,11 +386,34 @@ export default function MandiRates() {
       {loading ? (
         <div className="agri-glass-card p-10 text-center space-y-3">
           <div className="w-8 h-8 border-3 border-[#84CC16]/20 border-t-[#84CC16] rounded-full animate-spin mx-auto" />
-          <p className="text-xs text-[#5A6F5E]">Fetching verified APMC market prices and arrival records...</p>
+          <p className="text-xs text-[#5A6F5E]">Loading Maharashtra APMC market prices...</p>
+        </div>
+      ) : error ? (
+        <div className="agri-glass-card p-6 bg-red-50 border border-red-200 text-center space-y-3">
+          <p className="text-xs font-semibold text-red-800">{error}</p>
+          <button
+            type="button"
+            onClick={() => fetchRates(selectedCrop, searchDistrict)}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-red-700 hover:bg-red-800 text-white text-xs font-semibold cursor-pointer"
+          >
+            <RefreshCw size={13} />
+            <span>Try Again</span>
+          </button>
         </div>
       ) : data.length === 0 ? (
-        <div className="agri-glass-card p-8 text-center text-xs text-[#647868]">
-          No APMC mandi auctions matching your criteria. Try resetting the filter.
+        <div className="agri-glass-card p-8 text-center space-y-3">
+          <p className="text-xs font-medium text-[#4A6150]">
+            No APMC mandi records matched
+            {selectedCrop ? ` crop "${selectedCrop}"` : ''}
+            {searchDistrict.trim() ? ` in "${searchDistrict.trim()}"` : ''}.
+          </p>
+          <button
+            type="button"
+            onClick={handleResetFilters}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#1B4332] text-white text-xs font-semibold cursor-pointer"
+          >
+            Reset Filters
+          </button>
         </div>
       ) : (
         <div className="space-y-4">
@@ -390,12 +436,23 @@ export default function MandiRates() {
                       <h3 className="text-lg font-serif font-bold text-[#14331B]">
                         {item.crop_name}
                       </h3>
-                      <span className="text-[10px] font-semibold bg-[#EBF2E8] text-[#BEF264] px-2 py-0.5 rounded-md border border-[#E2EAE0]">
+                      <span className="text-[10px] font-semibold bg-[#EBF2E8] text-[#1B4332] px-2 py-0.5 rounded-md border border-[#E2EAE0]">
                         {item.variety}
                       </span>
                     </div>
-                    <div className="text-[11px] text-[#647868] mt-0.5">
-                      Trading Unit: <strong className="text-[#14331B]">{item.unit}</strong>
+                    <div className="text-xs text-[#4A6150] mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <span>Unit: <strong className="text-[#14331B]">{item.unit}</strong></span>
+                      <span>•</span>
+                      <span>Updated on: <strong className="text-[#14331B]">{item.market_date || 'Reference'}</strong></span>
+                      <span>•</span>
+                      <span>Source: <strong className="text-[#14331B]">{item.data_source || 'Curated APMC Reference'}</strong></span>
+                      <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold border ${
+                        item.verified
+                          ? 'bg-[#ECFDF5] text-[#15803D] border-[#A7F3D0]'
+                          : 'bg-[#FFFBEB] text-amber-800 border-[#FDE68A]'
+                      }`}>
+                        {item.verified ? 'Verified' : 'Reference Benchmark (Not Live API)'}
+                      </span>
                     </div>
                   </div>
 
@@ -404,7 +461,7 @@ export default function MandiRates() {
                       onClick={() => handleAudioAdvice(item)}
                       className={`flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-xl border transition cursor-pointer ${
                         speakingId === item.crop
-                          ? 'bg-amber-500/20 text-amber-300 border-amber-400/50 animate-pulse'
+                          ? 'bg-amber-500/20 text-amber-700 border-amber-400/50 animate-pulse'
                           : 'bg-[#F7FAF5] text-[#14331B] border-[#DDE6DA] hover:border-white/30'
                       }`}
                     >
@@ -413,7 +470,7 @@ export default function MandiRates() {
                     </button>
 
                     <div className="text-right">
-                      <div className="text-2xl font-serif font-bold text-[#84CC16]">
+                      <div className="text-2xl font-serif font-bold text-[#15803D]">
                         <AnimatedCounter value={item.modal_price} prefix="₹" duration={1000} />
                       </div>
                       <div className="flex items-center justify-end gap-1 text-[11px] font-semibold">
@@ -444,7 +501,7 @@ export default function MandiRates() {
                   </div>
                   <div className="bg-[#F7FAF5] p-3 rounded-2xl border border-[#E2EAE0]">
                     <div className="text-[10px] font-semibold text-[#647868] uppercase">MSP Floor Benchmark</div>
-                    <div className="text-base font-serif font-bold text-[#84CC16] mt-0.5">
+                    <div className="text-base font-serif font-bold text-[#15803D] mt-0.5">
                       {hasMsp ? `₹${item.msp}` : 'Market Driven'}
                     </div>
                   </div>
@@ -466,8 +523,8 @@ export default function MandiRates() {
 
                 {/* Selling Recommendation Banner */}
                 {item.recommendation && (
-                  <div className="bg-[#84CC16]/10 border border-[#84CC16]/30 p-3.5 rounded-2xl flex items-start gap-2.5 text-xs text-[#BEF264]">
-                    <CheckCircle2 size={16} className="text-[#84CC16] shrink-0 mt-0.5" />
+                  <div className="bg-[#84CC16]/10 border border-[#84CC16]/30 p-3.5 rounded-2xl flex items-start gap-2.5 text-xs text-[#1B4332]">
+                    <CheckCircle2 size={16} className="text-[#15803D] shrink-0 mt-0.5" />
                     <div>
                       <strong className="text-[#14331B]">Market Recommendation: </strong>
                       <span>{item.recommendation}</span>
@@ -492,7 +549,7 @@ export default function MandiRates() {
                             <div className="text-[10px] text-[#647868]">{m.district} • {m.arrival_tonnes}t arrival</div>
                           </div>
                           <div className="text-right">
-                            <span className="text-sm font-serif font-bold text-[#84CC16]">₹{m.price}</span>
+                            <span className="text-sm font-serif font-bold text-[#15803D]">₹{m.price}</span>
                           </div>
                         </div>
                       ))}

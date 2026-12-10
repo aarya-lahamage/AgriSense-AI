@@ -84,7 +84,7 @@ class TestApiEndpoints(unittest.TestCase):
         res = self.client.get("/mandi-prices")
         self.assertEqual(res.status_code, 200)
         data = res.json()
-        self.assertIn("crops", data)
+        self.assertIn("data", data)
 
     def test_irrigation_metadata_endpoint(self):
         res = self.client.get("/irrigation/meta")

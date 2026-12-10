@@ -5,7 +5,8 @@ MSP comparisons, and mandi recommendations across Maharashtra districts.
 Zero paid APIs — reliable, curated, and continuously calculated.
 """
 
-from datetime import datetime, timezone
+from datetime import datetime, timezone, date
+import auth_service
 
 # 2024-25 / 2025-26 Govt. Minimum Support Price (MSP in Rs/Quintal)
 MSP_DATA = {
@@ -214,23 +215,335 @@ MANDI_RECORDS = [
 ]
 
 
+DISTRICT_ALIASES = {
+    "chhatrapati sambhajinagar": "aurangabad",
+    "sambhajinagar": "aurangabad",
+    "dharashiv": "osmanabad",
+    "ahilyanagar": "ahmednagar",
+    "ahmadnagar": "ahmednagar",
+}
+
+
+def _normalize_district_query(q: str) -> str:
+    cleaned = q.strip().lower()
+    return DISTRICT_ALIASES.get(cleaned, cleaned)
+
+
+CROP_LABELS = {
+    "soybean": "Soybean (सोयाबीन)",
+    "cotton": "Cotton / Kapas (कापूस)",
+    "onion": "Onion (कांदा)",
+    "wheat": "Wheat (गहू)",
+    "tur": "Tur / Arhar (तूर / तूर डाळ)",
+    "gram": "Gram / Chana (हरभरा / चना)",
+    "tomato": "Tomato (टोमॅटो)",
+    "sugarcane": "Sugarcane (ऊस)",
+    "maize": "Maize (मका)",
+    "grapes": "Grapes (द्राक्षे)",
+    "groundnut": "Groundnut (भुईमूग)",
+}
+
+
+def _is_stale_date(market_date_str: str, max_age_days: int = 7) -> bool:
+    try:
+        dt = date.fromisoformat(market_date_str[:10])
+        return (date.today() - dt).days > max_age_days
+    except Exception:
+        return False
+
+
+def _load_admin_mandi_rows():
+    try:
+        conn = auth_service.get_db()
+        rows = conn.execute("SELECT * FROM mandi_rates ORDER BY market_date DESC, id DESC").fetchall()
+        conn.close()
+        return [dict(r) for r in rows]
+    except Exception:
+        return []
+
+
+def list_admin_mandi_rates():
+    return _load_admin_mandi_rows()
+
+
+def list_mandi_audit_log(limit: int = 50):
+    conn = auth_service.get_db()
+    rows = conn.execute(
+        "SELECT * FROM mandi_audit_log ORDER BY id DESC LIMIT ?", (limit,)
+    ).fetchall()
+    conn.close()
+    return [dict(r) for r in rows]
+
+
+def create_mandi_rate(payload: dict, admin_user: dict):
+    min_p = float(payload["min_price"])
+    max_p = float(payload["max_price"])
+    modal_p = float(payload["modal_price"])
+    if min_p <= 0 or max_p <= 0 or modal_p <= 0 or min_p > max_p or not (min_p <= modal_p <= max_p):
+        raise ValueError("Prices must be positive and follow Min <= Modal <= Max")
+
+    crop_key = payload["crop"].strip().lower()
+    crop_name = (payload.get("crop_name") or CROP_LABELS.get(crop_key) or crop_key.title()).strip()
+    now_iso = datetime.now(timezone.utc).isoformat()
+    conn = auth_service.get_db()
+    cur = conn.execute(
+        """
+        INSERT INTO mandi_rates
+        (crop, crop_name, variety, state, district, market, min_price, max_price, modal_price, unit, market_date, source, verified, updated_by, updated_by_name, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """,
+        (
+            crop_key,
+            crop_name,
+            (payload.get("variety") or "").strip(),
+            (payload.get("state") or "Maharashtra").strip(),
+            payload["district"].strip(),
+            payload["market"].strip(),
+            min_p,
+            max_p,
+            modal_p,
+            (payload.get("unit") or "₹/Quintal").strip(),
+            payload["market_date"].strip(),
+            payload["source"].strip(),
+            1 if payload.get("verified") else 0,
+            admin_user["id"],
+            admin_user["name"],
+            now_iso,
+        ),
+    )
+    rate_id = cur.lastrowid
+    conn.execute(
+        """
+        INSERT INTO mandi_audit_log (mandi_rate_id, action, crop, market, district, details, changed_by, changed_by_name, changed_at)
+        VALUES (?, 'CREATE', ?, ?, ?, ?, ?, ?, ?)
+        """,
+        (
+            rate_id,
+            crop_key,
+            payload["market"].strip(),
+            payload["district"].strip(),
+            f"Modal {modal_p} ({payload.get('unit') or '₹/Quintal'}), Date {payload['market_date']}, Verified={bool(payload.get('verified'))}",
+            admin_user["id"],
+            admin_user["name"],
+            now_iso,
+        ),
+    )
+    conn.commit()
+    row = conn.execute("SELECT * FROM mandi_rates WHERE id = ?", (rate_id,)).fetchone()
+    conn.close()
+    return dict(row)
+
+
+def update_mandi_rate(rate_id: int, payload: dict, admin_user: dict):
+    min_p = float(payload["min_price"])
+    max_p = float(payload["max_price"])
+    modal_p = float(payload["modal_price"])
+    if min_p <= 0 or max_p <= 0 or modal_p <= 0 or min_p > max_p or not (min_p <= modal_p <= max_p):
+        raise ValueError("Prices must be positive and follow Min <= Modal <= Max")
+
+    conn = auth_service.get_db()
+    existing = conn.execute("SELECT * FROM mandi_rates WHERE id = ?", (rate_id,)).fetchone()
+    if not existing:
+        conn.close()
+        return None
+
+    crop_key = payload["crop"].strip().lower()
+    crop_name = (payload.get("crop_name") or CROP_LABELS.get(crop_key) or crop_key.title()).strip()
+    now_iso = datetime.now(timezone.utc).isoformat()
+    conn.execute(
+        """
+        UPDATE mandi_rates
+        SET crop = ?, crop_name = ?, variety = ?, state = ?, district = ?, market = ?,
+            min_price = ?, max_price = ?, modal_price = ?, unit = ?, market_date = ?,
+            source = ?, verified = ?, updated_by = ?, updated_by_name = ?, updated_at = ?
+        WHERE id = ?
+        """,
+        (
+            crop_key,
+            crop_name,
+            (payload.get("variety") or "").strip(),
+            (payload.get("state") or "Maharashtra").strip(),
+            payload["district"].strip(),
+            payload["market"].strip(),
+            min_p,
+            max_p,
+            modal_p,
+            (payload.get("unit") or "₹/Quintal").strip(),
+            payload["market_date"].strip(),
+            payload["source"].strip(),
+            1 if payload.get("verified") else 0,
+            admin_user["id"],
+            admin_user["name"],
+            now_iso,
+            rate_id,
+        ),
+    )
+    conn.execute(
+        """
+        INSERT INTO mandi_audit_log (mandi_rate_id, action, crop, market, district, details, changed_by, changed_by_name, changed_at)
+        VALUES (?, 'UPDATE', ?, ?, ?, ?, ?, ?, ?)
+        """,
+        (
+            rate_id,
+            crop_key,
+            payload["market"].strip(),
+            payload["district"].strip(),
+            f"Updated modal {existing['modal_price']} -> {modal_p} ({payload.get('unit') or '₹/Quintal'}), Verified={bool(payload.get('verified'))}",
+            admin_user["id"],
+            admin_user["name"],
+            now_iso,
+        ),
+    )
+    conn.commit()
+    row = conn.execute("SELECT * FROM mandi_rates WHERE id = ?", (rate_id,)).fetchone()
+    conn.close()
+    return dict(row)
+
+
+def delete_mandi_rate(rate_id: int, admin_user: dict) -> bool:
+    conn = auth_service.get_db()
+    existing = conn.execute("SELECT * FROM mandi_rates WHERE id = ?", (rate_id,)).fetchone()
+    if not existing:
+        conn.close()
+        return False
+    now_iso = datetime.now(timezone.utc).isoformat()
+    conn.execute("DELETE FROM mandi_rates WHERE id = ?", (rate_id,))
+    conn.execute(
+        """
+        INSERT INTO mandi_audit_log (mandi_rate_id, action, crop, market, district, details, changed_by, changed_by_name, changed_at)
+        VALUES (?, 'DELETE', ?, ?, ?, ?, ?, ?, ?)
+        """,
+        (
+            rate_id,
+            existing["crop"],
+            existing["market"],
+            existing["district"],
+            f"Deleted record (modal {existing['modal_price']} {existing['unit']}, date {existing['market_date']})",
+            admin_user["id"],
+            admin_user["name"],
+            now_iso,
+        ),
+    )
+    conn.commit()
+    conn.close()
+    return True
+
+
 def get_all_mandi_prices(crop: str = None, district: str = None):
-    """Filter APMC rates by crop name or district."""
-    results = MANDI_RECORDS
+    """Merge admin-managed DB rates (priority) with curated benchmark records and filter by crop/district."""
+    admin_rows = _load_admin_mandi_rows()
+    admin_by_crop = {}
+    for row in admin_rows:
+        admin_by_crop.setdefault(row["crop"], []).append(row)
+
+    results = []
+    seen_crops = set()
+
+    # First merge static benchmark records with any admin-managed rows for the same crop
+    for r in MANDI_RECORDS:
+        c_key = r["crop"]
+        seen_crops.add(c_key)
+        item = dict(r)
+        db_rows = admin_by_crop.get(c_key, [])
+        if db_rows:
+            latest = db_rows[0]
+            # Merge admin-managed markets first (avoid duplicate market names; admin wins)
+            admin_markets = [
+                {
+                    "market": row["market"],
+                    "district": row["district"],
+                    "price": row["modal_price"],
+                    "min_price": row["min_price"],
+                    "max_price": row["max_price"],
+                    "arrival_tonnes": None,
+                    "market_date": row["market_date"],
+                    "source": row["source"],
+                    "verified": bool(row["verified"]),
+                }
+                for row in db_rows
+            ]
+            admin_market_keys = {(m["market"].lower(), m["district"].lower()) for m in admin_markets}
+            fallback_markets = [
+                m for m in r["top_mandis"]
+                if (m["market"].lower(), m["district"].lower()) not in admin_market_keys
+            ]
+            item["top_mandis"] = admin_markets + fallback_markets
+            item["modal_price"] = latest["modal_price"]
+            item["min_price"] = latest["min_price"]
+            item["max_price"] = latest["max_price"]
+            item["unit"] = latest["unit"]
+            item["variety"] = latest["variety"] or item.get("variety", "")
+            item["market_date"] = latest["market_date"]
+            item["data_source"] = latest["source"]
+            item["verified"] = bool(latest["verified"])
+            item["is_admin_managed"] = True
+            item["is_stale"] = _is_stale_date(latest["market_date"])
+        else:
+            item["market_date"] = "Benchmark Reference"
+            item["data_source"] = "Curated Maharashtra APMC Reference"
+            item["verified"] = False
+            item["is_admin_managed"] = False
+            item["is_stale"] = False
+        results.append(item)
+
+    # Include any new crops added solely by admin
+    for c_key, db_rows in admin_by_crop.items():
+        if c_key in seen_crops:
+            continue
+        latest = db_rows[0]
+        results.append({
+            "crop": c_key,
+            "crop_name": latest["crop_name"],
+            "variety": latest["variety"] or "Standard",
+            "unit": latest["unit"],
+            "msp": MSP_DATA.get(c_key),
+            "modal_price": latest["modal_price"],
+            "min_price": latest["min_price"],
+            "max_price": latest["max_price"],
+            "change_7d": 0.0,
+            "trend": "up",
+            "recommendation": f"Admin-updated market rate from {latest['market']} ({latest['district']}).",
+            "market_date": latest["market_date"],
+            "data_source": latest["source"],
+            "verified": bool(latest["verified"]),
+            "is_admin_managed": True,
+            "is_stale": _is_stale_date(latest["market_date"]),
+            "top_mandis": [
+                {
+                    "market": row["market"],
+                    "district": row["district"],
+                    "price": row["modal_price"],
+                    "min_price": row["min_price"],
+                    "max_price": row["max_price"],
+                    "arrival_tonnes": None,
+                    "market_date": row["market_date"],
+                    "source": row["source"],
+                    "verified": bool(row["verified"]),
+                }
+                for row in db_rows
+            ],
+        })
+
     if crop:
         c_clean = crop.strip().lower()
         results = [
             r for r in results
-            if c_clean in r["crop"] or c_clean in r["crop_name"].lower()
+            if c_clean in r["crop"].lower() or c_clean in r["crop_name"].lower()
         ]
 
     if district:
-        d_clean = district.strip().lower()
+        d_raw = district.strip().lower()
+        d_norm = _normalize_district_query(d_raw)
         filtered = []
         for r in results:
             matching_mandis = [
                 m for m in r["top_mandis"]
-                if d_clean in m["district"].lower() or d_clean in m["market"].lower()
+                if (
+                    d_raw in m["district"].lower()
+                    or d_raw in m["market"].lower()
+                    or d_norm in m["district"].lower()
+                    or d_norm in m["market"].lower()
+                )
             ]
             if matching_mandis:
                 r_copy = dict(r)

@@ -32,13 +32,14 @@ function Login() {
       const res = await fetch(`${API_BASE}${endpoint}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
         body: JSON.stringify(payload),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.detail || 'Something went wrong');
 
-      login(data.token, data.user);
-      navigate('/');
+      login(data.user);
+      navigate(data.user?.role === 'admin' ? '/admin/mandi' : '/');
     } catch (err) {
       setError(err.message);
     } finally {
@@ -89,7 +90,7 @@ function Login() {
             <div className="flex bg-[#EEF4EB] border border-[#D2E2CC] rounded-xl p-1">
             <button
               type="button"
-              onClick={() => setMode('login')}
+              onClick={() => { setMode('login'); setError(''); }}
               className={`flex-1 text-xs py-2 rounded-lg font-semibold transition cursor-pointer ${
                 mode === 'login'
                   ? 'bg-[#1B4332] text-white shadow-sm'
@@ -100,7 +101,7 @@ function Login() {
             </button>
             <button
               type="button"
-              onClick={() => setMode('register')}
+              onClick={() => { setMode('register'); setError(''); }}
               className={`flex-1 text-xs py-2 rounded-lg font-semibold transition cursor-pointer ${
                 mode === 'register'
                   ? 'bg-[#1B4332] text-white shadow-sm'
@@ -131,7 +132,7 @@ function Login() {
               <input
                 type="email"
                 name="email"
-                placeholder="Email address"
+                placeholder={t.login.emailPlaceholder}
                 value={form.email}
                 onChange={handleChange}
                 required
@@ -143,7 +144,7 @@ function Login() {
               <input
                 type="password"
                 name="password"
-                placeholder="Password"
+                placeholder={t.login.passwordPlaceholder}
                 value={form.password}
                 onChange={handleChange}
                 required

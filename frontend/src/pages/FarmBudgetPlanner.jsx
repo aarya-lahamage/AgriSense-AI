@@ -97,7 +97,7 @@ export default function FarmBudgetPlanner() {
         {/* Input Parameters (7 cols) */}
         <div className="lg:col-span-7 agri-glass-card p-6 sm:p-7 space-y-6">
           <div className="flex items-center justify-between pb-3 border-b border-[#E2EAE0]">
-            <h3 className="text-xs font-semibold text-[#84CC16] uppercase tracking-wider">
+            <h3 className="text-xs font-semibold text-[#15803D] uppercase tracking-wider">
               Land &amp; Yield Target Parameters
             </h3>
             <span className="text-xs text-[#647868]">Real-time calculator</span>
@@ -146,7 +146,7 @@ export default function FarmBudgetPlanner() {
           </div>
 
           <div className="pt-2">
-            <h3 className="text-xs font-semibold text-[#84CC16] uppercase tracking-wider mb-3">
+            <h3 className="text-xs font-semibold text-[#15803D] uppercase tracking-wider mb-3">
               Input Costs (₹ Per Acre)
             </h3>
             <div className="space-y-2.5">
@@ -156,7 +156,7 @@ export default function FarmBudgetPlanner() {
                   className="flex items-center justify-between p-3 rounded-xl bg-[#F7FAF5] border border-[#E2EAE0]"
                 >
                   <label className="text-xs text-[#3D5242] font-medium flex items-center gap-2">
-                    <item.icon size={14} className="text-[#84CC16]" />
+                    <item.icon size={14} className="text-[#15803D]" />
                     <span>{item.label}</span>
                   </label>
                   <div className="flex items-center gap-1">
@@ -182,7 +182,7 @@ export default function FarmBudgetPlanner() {
               <h3 className="text-xs font-semibold text-[#14331B] uppercase tracking-wider">
                 Financial Projections ({form.crop})
               </h3>
-              <span className="text-xs font-bold text-[#BEF264] bg-[#84CC16]/20 border border-[#84CC16]/30 px-2.5 py-0.5 rounded-full">
+              <span className="text-xs font-bold text-[#1B4332] bg-[#84CC16]/20 border border-[#84CC16]/30 px-2.5 py-0.5 rounded-full">
                 {result.land} Acres
               </span>
             </div>
@@ -195,7 +195,7 @@ export default function FarmBudgetPlanner() {
               >
                 <div>
                   <div className="text-[10px] text-[#647868] uppercase font-semibold">Total Gross Revenue</div>
-                  <div className="text-xl font-serif font-bold text-[#84CC16]">
+                  <div className="text-xl font-serif font-bold text-[#15803D]">
                     <AnimatedCounter value={result.revenue} prefix="₹" duration={1000} />
                   </div>
                 </div>
@@ -226,8 +226,8 @@ export default function FarmBudgetPlanner() {
                 borderColor={result.netProfit >= 0 ? "rgba(34, 197, 94, 0.45)" : "rgba(239, 68, 68, 0.45)"}
                 className={`p-5 rounded-2xl border ${
                   result.netProfit >= 0
-                    ? "bg-[#0F2913]/70 border-[#22C55E]/40 text-[#4ADE80]"
-                    : "bg-[#2A0F0D]/70 border-[#EF4444]/40 text-[#F87171]"
+                    ? "bg-[#ECFDF5] border-[#A7F3D0] text-[#15803D]"
+                    : "bg-[#FEF2F2] border-[#FECACA] text-[#B91C1C]"
                 }`}
               >
                 <div className="text-[10px] uppercase font-bold tracking-wider opacity-85">
@@ -244,7 +244,7 @@ export default function FarmBudgetPlanner() {
 
               <div className="bg-[#F7FAF5] p-3.5 rounded-xl border border-[#E2EAE0] text-xs space-y-1">
                 <div className="font-semibold text-[#14331B]">Cost of Cultivation per Quintal:</div>
-                <div className="text-sm font-serif font-bold text-[#84CC16]">
+                <div className="text-sm font-serif font-bold text-[#15803D]">
                   <AnimatedCounter value={result.costPerQuintal} prefix="₹" decimals={0} suffix=" / Quintal" duration={1000} />
                 </div>
                 <p className="text-[11px] text-[#647868]">

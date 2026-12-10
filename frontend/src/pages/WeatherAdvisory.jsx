@@ -9,15 +9,15 @@ import { useLanguage } from '../context/LanguageContext';
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000';
 
 const levelStyles = {
-  ok: { bg: 'bg-[#0F2414]/70', icon: CheckCircle2, iconColor: 'text-[#4ADE80]', label: 'text-[#15803D]', border: 'border-[#22C55E]/40' },
-  info: { bg: 'bg-[#0C1E2E]/70', icon: Info, iconColor: 'text-[#38BDF8]', label: 'text-[#0369A1]', border: 'border-[#38BDF8]/40' },
-  warning: { bg: 'bg-[#291B08]/70', icon: AlertTriangle, iconColor: 'text-[#F59E0B]', label: 'text-[#FDE68A]', border: 'border-[#F59E0B]/40' },
-  danger: { bg: 'bg-[#2A0F0D]/70', icon: Flame, iconColor: 'text-[#EF4444]', label: 'text-[#FCA5A5]', border: 'border-[#EF4444]/40' },
+  ok: { bg: 'bg-[#ECFDF5]', icon: CheckCircle2, iconColor: 'text-emerald-700', label: 'text-emerald-800', border: 'border-[#A7F3D0]' },
+  info: { bg: 'bg-[#EFF6FF]', icon: Info, iconColor: 'text-sky-700', label: 'text-sky-800', border: 'border-[#BFDBFE]' },
+  warning: { bg: 'bg-[#FFFBEB]', icon: AlertTriangle, iconColor: 'text-amber-700', label: 'text-amber-800', border: 'border-[#FDE68A]' },
+  danger: { bg: 'bg-[#FEF2F2]', icon: Flame, iconColor: 'text-red-700', label: 'text-red-800', border: 'border-[#FECACA]' },
 };
 
 function WeatherAdvisory() {
   const { savedLocation, locationVersion } = useFarmLocation();
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const [data, setData] = useState(null);
   const [crops, setCrops] = useState({});
   const [selectedCrop, setSelectedCrop] = useState('general');
@@ -71,16 +71,31 @@ function WeatherAdvisory() {
 
   const stats = data
     ? [
-        { label: t.weatherAdvisoryPage.ambientTemp, value: `${data.current.temperature}°C`, icon: Thermometer, color: 'text-[#D4A359]' },
-        { label: t.weatherAdvisoryPage.relativeHumidity, value: `${data.current.humidity}%`, icon: Droplets, color: 'text-[#38BDF8]' },
         {
-          label: t.weatherAdvisoryPage.windSpeed,
+          label: lang === 'mr' ? 'किती उष्णता आहे (तापमान)' : 'How hot it is (Temp)',
+          value: `${data.current.temperature}°C`,
+          icon: Thermometer,
+          color: 'text-[#D4A359]',
+        },
+        {
+          label: lang === 'mr' ? 'हवेतील ओलावा (आर्द्रता)' : 'Moisture in the air',
+          value: `${data.current.humidity}%`,
+          icon: Droplets,
+          color: 'text-[#38BDF8]',
+        },
+        {
+          label: lang === 'mr' ? 'वाऱ्याचा वेग' : 'How fast wind blows',
           value: `${Math.round(data.current.wind_speed)} km/h`,
           sub: data.current.wind_gusts ? t.weatherAdvisoryPage.gusts.replace('{speed}', Math.round(data.current.wind_gusts)) : null,
           icon: Wind,
-          color: 'text-[#84CC16]',
+          color: 'text-[#15803D]',
         },
-        { label: t.weatherAdvisoryPage.rainfallToday, value: `${data.current.rainfall_today} mm`, icon: CloudRain, color: 'text-[#2B698C]' },
+        {
+          label: lang === 'mr' ? 'आजचा अपेक्षित पाऊस' : 'Expected rain today',
+          value: `${data.current.rainfall_today} mm`,
+          icon: CloudRain,
+          color: 'text-[#2B698C]',
+        },
       ]
     : [];
 
@@ -128,7 +143,7 @@ function WeatherAdvisory() {
           <button
             onClick={refresh}
             disabled={loading}
-            className="self-start sm:self-auto inline-flex items-center gap-1.5 bg-[#EBF2E8] hover:bg-white/20 active:scale-95 text-xs text-white font-semibold px-4 py-2.5 rounded-xl border border-[#CBD8C7] transition shadow-sm cursor-pointer"
+            className="self-start sm:self-auto inline-flex items-center gap-1.5 bg-[#EBF2E8] hover:bg-white/20 active:scale-95 text-xs text-[#14331B] font-semibold px-4 py-2.5 rounded-xl border border-[#CBD8C7] transition shadow-sm cursor-pointer"
           >
             <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
             <span>{t.weatherAdvisoryPage.refreshRadar}</span>
@@ -138,7 +153,7 @@ function WeatherAdvisory() {
 
       {/* Crop Selector Tabs */}
       <div className="agri-glass-card p-5 space-y-2.5">
-        <div className="text-xs font-semibold text-[#84CC16] uppercase tracking-wider">
+        <div className="text-xs font-semibold text-[#15803D] uppercase tracking-wider">
           {t.weatherAdvisoryPage.selectCrop}
         </div>
         <div className="flex flex-wrap gap-2">
@@ -150,8 +165,8 @@ function WeatherAdvisory() {
                 onClick={() => changeCrop(key)}
                 className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                   isSelected
-                    ? 'bg-[#84CC16] text-[#070B06] font-bold shadow-[0_0_15px_rgba(132,204,22,0.4)]'
-                    : 'bg-[#F4F7F2] text-[#5A6F5E] hover:text-white border border-[#E2EAE0] hover:border-white/25'
+                    ? 'bg-[#1B4332] text-white font-bold shadow-[0_0_15px_rgba(132,204,22,0.4)]'
+                    : 'bg-[#F4F7F2] text-[#5A6F5E] hover:text-[#14331B] border border-[#E2EAE0] hover:border-white/25'
                 }`}
               >
                 {label}
@@ -162,7 +177,7 @@ function WeatherAdvisory() {
       </div>
 
       {error && (
-        <div className="p-4 bg-red-950/40 border border-red-500/40 rounded-2xl text-red-300 text-xs flex items-center gap-2">
+        <div className="p-4 bg-red-50 border border-red-500/40 rounded-2xl text-red-700 text-xs flex items-center gap-2">
           <AlertTriangle size={16} />
           <span>{error}</span>
         </div>
@@ -177,7 +192,7 @@ function WeatherAdvisory() {
 
       {!data && !loading && !error && (
         <div className="agri-glass-card p-8 text-center space-y-3">
-          <CloudSun className="w-10 h-10 text-[#84CC16] mx-auto opacity-80" />
+          <CloudSun className="w-10 h-10 text-[#15803D] mx-auto opacity-80" />
           <h3 className="text-base font-serif font-semibold text-[#14331B]">{t.weatherAdvisoryPage.locationRequiredTitle}</h3>
           <p className="text-xs text-[#647868] max-w-md mx-auto">
             {t.weatherAdvisoryPage.locationRequiredDesc}
@@ -203,8 +218,11 @@ function WeatherAdvisory() {
             </div>
             <div className="md:col-span-1">
               <RadarWidget
-                title={t.weatherAdvisoryPage.radarTitle}
-                subtitle={t.weatherAdvisoryPage.radarSub}
+                title={lang === 'mr' ? 'वाऱ्याची दिशा' : 'Wind Direction'}
+                subtitle={data.current.observed_at ? `${lang === 'mr' ? 'वेळ:' : 'Updated:'} ${data.current.observed_at.slice(11, 16)}` : 'Open-Meteo'}
+                windDirectionDeg={data.current.wind_direction_deg}
+                windDirectionCardinal={data.current.wind_direction_cardinal}
+                windSpeed={data.current.wind_speed}
                 compact={true}
                 className="h-full justify-between"
               />
@@ -225,7 +243,7 @@ function WeatherAdvisory() {
                 onClick={handleSpeakAdvisories}
                 className={`flex items-center gap-2 text-xs font-semibold px-3.5 py-1.5 rounded-xl border transition cursor-pointer ${
                   speaking
-                    ? 'bg-amber-500/20 text-amber-300 border-amber-400/50 animate-pulse'
+                    ? 'bg-amber-500/20 text-amber-700 border-amber-400/50 animate-pulse'
                     : 'bg-[#F7FAF5] text-[#14331B] border-[#DDE6DA] hover:border-white/30'
                 }`}
               >
@@ -248,7 +266,7 @@ function WeatherAdvisory() {
                       <div className="flex-1">
                         <div className="flex items-center justify-between gap-2">
                           <h4 className="text-sm font-bold text-[#14331B]">{a.title}</h4>
-                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md bg-black/40 border border-[#E2EAE0] ${style.label}`}>
+                          <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-md bg-white border border-[#DDE6DA] ${style.label}`}>
                             {a.action}
                           </span>
                         </div>
@@ -296,7 +314,7 @@ function WeatherAdvisory() {
                         <span className="text-[10px] font-sans font-normal text-[#647868]">/100</span>
                       </div>
                       <div className="text-[10px] text-[#647868] uppercase tracking-wider">{t.weatherAdvisoryPage.sprayScore}</div>
-                      <div className="h-1.5 bg-black/40 rounded-full mt-1.5 overflow-hidden border border-[#E2EAE0]">
+                      <div className="h-1.5 bg-[#E2EAE0] rounded-full mt-1.5 overflow-hidden">
                         <div
                           className={`h-full rounded-full ${scoreBar(d.spray_score)}`}
                           style={{ width: `${d.spray_score}%` }}

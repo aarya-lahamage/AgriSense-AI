@@ -4,7 +4,7 @@ backend_dir = str(Path(__file__).resolve().parent)
 if backend_dir not in sys.path:
     sys.path.insert(0, backend_dir)
 
-from fastapi import Depends, FastAPI, HTTPException, Header, UploadFile, File
+from fastapi import Depends, FastAPI, HTTPException, Header, Request, Response, UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from typing import Optional
@@ -20,7 +20,6 @@ import auth_service
 import assistant_service
 import mandi_service
 import disease_service
-import adaptive_service
 import irrigation_service
 import rotation_service
 import pest_calendar_service
@@ -36,15 +35,32 @@ app = FastAPI(
 )
 
 auth_service.init_db()
+if os.getenv("ADMIN_EMAIL") and os.getenv("ADMIN_PASSWORD"):
+    try:
+        auth_service.ensure_admin_user(
+            os.getenv("ADMIN_EMAIL"),
+            os.getenv("ADMIN_PASSWORD"),
+            os.getenv("ADMIN_NAME", "AgriSense Admin"),
+        )
+    except Exception as _admin_err:
+        print(f"[admin_init] Skipped admin bootstrap: {_admin_err}")
 
-# Flexible CORS supporting local development, Vercel/Netlify preview/production domains, and wildcard
+# Explicit origins required when allow_credentials=True for HttpOnly session cookies
+DEFAULT_ORIGINS = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost:4173",
+    "http://127.0.0.1:4173",
+    "https://frontend-sigma-snowy-14.vercel.app",
+    "https://agrisense-ai.vercel.app",
+]
 cors_env = os.getenv("ALLOWED_ORIGINS", "")
-allowed_origins = [o.strip() for o in cors_env.split(",") if o.strip()] if cors_env else ["*"]
+allowed_origins = [o.strip() for o in cors_env.split(",") if o.strip() and o.strip() != "*"] if cors_env else DEFAULT_ORIGINS
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=allowed_origins if allowed_origins != ["*"] else ["*"],
-    allow_credentials=True if allowed_origins != ["*"] else False,
+    allow_origins=allowed_origins,
+    allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -60,12 +76,56 @@ MAHARASHTRA_BOUNDS = {
 }
 
 
-# --- Auth helpers (defined early so predict endpoints below can use them) ---
+# --- Auth helpers (HttpOnly session cookie + optional Bearer fallback) ---
 
-def get_current_user(authorization: str = Header(None)):
-    if not authorization or not authorization.startswith("Bearer "):
+SESSION_COOKIE_NAME = "agrisense_session"
+
+
+def _set_session_cookie(response: Response, request: Request, token: str):
+    is_https = (
+        request.url.scheme == "https"
+        or request.headers.get("x-forwarded-proto") == "https"
+        or os.getenv("COOKIE_SECURE", "").lower() == "true"
+    )
+    response.set_cookie(
+        key=SESSION_COOKIE_NAME,
+        value=token,
+        httponly=True,
+        secure=is_https,
+        samesite="none" if is_https else "lax",
+        max_age=auth_service.TOKEN_EXPIRE_DAYS * 24 * 3600,
+        path="/",
+    )
+
+
+def _clear_session_cookie(response: Response, request: Request):
+    is_https = (
+        request.url.scheme == "https"
+        or request.headers.get("x-forwarded-proto") == "https"
+        or os.getenv("COOKIE_SECURE", "").lower() == "true"
+    )
+    response.delete_cookie(
+        key=SESSION_COOKIE_NAME,
+        httponly=True,
+        secure=is_https,
+        samesite="none" if is_https else "lax",
+        path="/",
+    )
+
+
+def _extract_token(request: Request, authorization: str | None) -> str | None:
+    cookie_token = request.cookies.get(SESSION_COOKIE_NAME)
+    if cookie_token:
+        return cookie_token
+    if authorization and authorization.startswith("Bearer "):
+        return authorization.replace("Bearer ", "", 1)
+    return None
+
+
+def get_current_user(request: Request, authorization: str = Header(None)):
+    token = _extract_token(request, authorization)
+    if not token:
         raise HTTPException(status_code=401, detail="Not authenticated")
-    token = authorization.replace("Bearer ", "")
     try:
         payload = auth_service.decode_token(token)
     except ValueError as e:
@@ -76,18 +136,22 @@ def get_current_user(authorization: str = Header(None)):
     return user
 
 
-def get_current_user_optional(authorization: str = Header(None)):
-    """Like get_current_user, but returns None instead of raising —
-    used so prediction endpoints can save history when logged in,
-    without breaking when tested without a token (e.g. via Swagger)."""
-    if not authorization or not authorization.startswith("Bearer "):
+def get_current_user_optional(request: Request, authorization: str = Header(None)):
+    """Like get_current_user, but returns None instead of raising."""
+    token = _extract_token(request, authorization)
+    if not token:
         return None
-    token = authorization.replace("Bearer ", "")
     try:
         payload = auth_service.decode_token(token)
     except ValueError:
         return None
     return auth_service.get_user_by_id(payload["user_id"])
+
+
+def require_admin(current_user: dict = Depends(get_current_user)):
+    if current_user.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="Admin access required")
+    return current_user
 
 
 class CropInput(BaseModel):
@@ -497,9 +561,9 @@ def _generate_advisories(temp, humidity, wind, rainfall_today, forecast, crop_ke
     else:
         advisories.append({
             "type": "irrigation", "level": "ok",
-            "title": "Normal irrigation",
-            "message": "Moisture conditions are moderate. Check soil 5cm deep before watering — if it's damp, wait a day.",
-            "action": "Follow routine",
+            "title": f"Normal watering for {crop_name}",
+            "message": f"{crop_name} has {water_need} water need. Conditions are moderate — check soil 5cm deep before watering; if damp, wait a day.",
+            "action": "Check soil moisture",
         })
 
     # --- DISEASE RISK (crop-aware threshold) ---
@@ -508,21 +572,21 @@ def _generate_advisories(temp, humidity, wind, rainfall_today, forecast, crop_ke
         advisories.append({
             "type": "disease", "level": "danger",
             "title": f"High disease risk for {crop_name}",
-            "message": f"Humidity {humidity}% at {temp}°C is ideal for blight, downy mildew and leaf spot. Inspect the underside of leaves today — yellow or water-soaked patches mean you should act within 48 hours.",
+            "message": f"Humidity {humidity}% at {temp}°C is above {crop_name}'s {disease_threshold}% threshold for blight, mildew, and leaf spot. Check the underside of leaves today.",
             "action": "Inspect leaves today",
         })
     elif humidity > disease_threshold - 10:
         advisories.append({
             "type": "disease", "level": "warning",
-            "title": "Moderate disease risk",
-            "message": f"Humidity at {humidity}% is elevated for {crop_name}. Remove weeds between rows to improve airflow, and avoid overhead irrigation which keeps leaves wet.",
+            "title": f"Moderate disease risk for {crop_name}",
+            "message": f"Humidity at {humidity}% is approaching {crop_name}'s {disease_threshold}% disease threshold. Keep rows clear for airflow and avoid overhead watering.",
             "action": "Improve airflow",
         })
     else:
         advisories.append({
             "type": "disease", "level": "ok",
-            "title": "Low disease risk",
-            "message": "Current humidity is not favourable for most fungal diseases. Good time for routine field inspection.",
+            "title": f"Low disease risk for {crop_name}",
+            "message": f"Humidity ({humidity}%) is below {crop_name}'s fungal risk threshold ({disease_threshold}%). Good conditions for routine field checks.",
             "action": "Routine monitoring",
         })
 
@@ -557,7 +621,7 @@ def weather_advisory(lat: float, lon: float, crop: str = "general"):
         url = (
             f"https://api.open-meteo.com/v1/forecast"
             f"?latitude={lat}&longitude={lon}"
-            f"&current=temperature_2m,relative_humidity_2m,wind_speed_10m,wind_gusts_10m"
+            f"&current=temperature_2m,relative_humidity_2m,wind_speed_10m,wind_gusts_10m,wind_direction_10m"
             f"&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max,relative_humidity_2m_mean"
             f"&wind_speed_unit=kmh&forecast_days=4&timezone=auto"
         )
@@ -571,6 +635,11 @@ def weather_advisory(lat: float, lon: float, crop: str = "general"):
         humidity = current.get("relative_humidity_2m", 50.0)
         wind = current.get("wind_speed_10m", 10.0)
         gusts = current.get("wind_gusts_10m")
+        wind_dir_deg = current.get("wind_direction_10m")
+        wind_dir_cardinal = None
+        if wind_dir_deg is not None:
+            dirs = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
+            wind_dir_cardinal = dirs[int((float(wind_dir_deg) + 22.5) // 45) % 8]
         rainfall_today = (daily.get("precipitation_sum") or [0])[0] or 0
 
         crop_profile = CROP_PROFILES.get(crop, CROP_PROFILES["general"])
@@ -630,13 +699,17 @@ def weather_advisory(lat: float, lon: float, crop: str = "general"):
                 "humidity": humidity,
                 "wind_speed": wind,
                 "wind_gusts": gusts,
+                "wind_direction_deg": wind_dir_deg,
+                "wind_direction_cardinal": wind_dir_cardinal,
                 "rainfall_today": rainfall_today,
+                "observed_at": current.get("time"),
             },
             "forecast": forecast,
             "advisories": advisories,
             "best_spray_day": best_spray_day,
             "best_spray_score": best_day["spray_score"],
             "crop": CROP_PROFILES.get(crop, CROP_PROFILES["general"])["label"],
+            "source": "Open-Meteo Live Forecast API",
         }
     except HTTPException:
         raise
@@ -690,7 +763,7 @@ def predict_fertilizer_endpoint(data: FertilizerInput, current_user: dict = Depe
 
         return {
             "suggestions": results,
-            "note": "Trained on 4,513 samples from Western Maharashtra districts (Kolhapur, Satara, Sangli, Solapur, Pune) — 92% test accuracy.",
+            "note": "Based on Western Maharashtra soil & crop records (Kolhapur, Satara, Sangli, Solapur, Pune). Please confirm exact quantity with your local Krishi Kendra or soil lab before applying.",
         }
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
@@ -763,23 +836,31 @@ class LoginInput(BaseModel):
 
 
 @app.post("/register")
-def register(data: RegisterInput):
+def register(data: RegisterInput, request: Request, response: Response):
     try:
         user = auth_service.register_user(data.name, data.email, data.password, data.region)
-        token = auth_service.create_token(user["id"], user["email"])
-        return {"token": token, "user": user}
+        token = auth_service.create_token(user["id"], user["email"], user["role"])
+        _set_session_cookie(response, request, token)
+        return {"user": user}
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
 
 @app.post("/login")
-def login(data: LoginInput):
+def login(data: LoginInput, request: Request, response: Response):
     try:
         user = auth_service.authenticate_user(data.email, data.password)
-        token = auth_service.create_token(user["id"], user["email"])
-        return {"token": token, "user": user}
+        token = auth_service.create_token(user["id"], user["email"], user["role"])
+        _set_session_cookie(response, request, token)
+        return {"user": user}
     except ValueError as e:
         raise HTTPException(status_code=401, detail=str(e))
+
+
+@app.post("/logout")
+def logout(request: Request, response: Response):
+    _clear_session_cookie(response, request)
+    return {"message": "Logged out successfully"}
 
 
 @app.get("/me")
@@ -981,96 +1062,6 @@ async def predict_disease_endpoint(
         )
 
 
-# ═════════════════════════════════════════════════════════════════
-# ── ADAPTIVE AGRICULTURE INTELLIGENCE & ADAPTION PLATFORM APIs ──
-# ═════════════════════════════════════════════════════════════════
-
-class FarmerFeedbackInput(BaseModel):
-    query: str
-    response: str
-    helpful: bool
-    correction: Optional[str] = None
-    crop: Optional[str] = "General"
-    language: Optional[str] = "mr"
-    farmer_name: Optional[str] = "Anonymous"
-
-class FeedbackVerificationInput(BaseModel):
-    feedback_id: str
-    approve: bool
-    reviewer: Optional[str] = "Agronomist Reviewer"
-
-@app.get("/adaptive/stats")
-def get_adaptive_stats():
-    """Returns dataset metrics, language coverage, and Adaption platform status."""
-    return adaptive_service.get_dataset_stats()
-
-@app.get("/adaptive/records")
-def get_adaptive_records(language: Optional[str] = None, topic: Optional[str] = None):
-    """Retrieve verified agricultural knowledge records."""
-    records = adaptive_service.get_dataset_records()
-    if language:
-        records = [r for r in records if r.get("language") == language]
-    if topic:
-        records = [r for r in records if r.get("topic") == topic]
-    return {"total": len(records), "records": records}
-
-@app.post("/adaptive/upload")
-def upload_dataset_to_adaption():
-    """Upload verified dataset to Adaption platform via official SDK."""
-    return adaptive_service.upload_to_adaption()
-
-@app.post("/adaptive/run")
-def run_adaptation_job(job_spec: Optional[dict] = None):
-    """Trigger data adaptation/optimization run on Adaption platform."""
-    return adaptive_service.run_adaptation(job_spec=job_spec)
-
-@app.get("/adaptive/evaluate")
-def evaluate_adaptive_dataset():
-    """Run measurable domain-grounding and agronomic safety evaluations."""
-    return adaptive_service.evaluate_dataset()
-
-@app.post("/adaptive/feedback")
-def submit_farmer_feedback(data: FarmerFeedbackInput):
-    """Collect real farmer rating, corrections, and observations."""
-    return adaptive_service.record_farmer_feedback(
-        query=data.query,
-        response=data.response,
-        helpful=data.helpful,
-        correction=data.correction,
-        crop=data.crop,
-        language=data.language,
-        farmer_name=data.farmer_name
-    )
-
-@app.get("/adaptive/feedback")
-def list_farmer_feedback():
-    """List farmer feedback in review queue."""
-    feedbacks = adaptive_service.get_feedback_records()
-    return {"total": len(feedbacks), "feedback": feedbacks}
-
-@app.post("/adaptive/verify-feedback")
-def verify_feedback_endpoint(data: FeedbackVerificationInput):
-    """Human-in-the-loop verification before feedback enters trusted dataset."""
-    return adaptive_service.verify_feedback(
-        feedback_id=data.feedback_id,
-        approve=data.approve,
-        reviewer=data.reviewer or "Agronomist Reviewer"
-    )
-
-@app.get("/adaptive/export")
-def export_adaptive_dataset(format: str = "jsonl"):
-    """Export dataset in JSONL or CSV for Hugging Face / Kaggle publication."""
-    records = adaptive_service.get_dataset_records()
-    return {
-        "dataset_name": "AgriSense-Adaptive-KB-Maharashtra",
-        "format": format,
-        "count": len(records),
-        "data": records,
-        "adaption_acknowledgement": "Adapted & Curated using Adaption Adaptive Data Platform",
-        "license": "CC-BY-4.0"
-    }
-
-
 # ── Precision Irrigation & Water Budgeting ──────────────────────────────────
 
 class IrrigationInput(BaseModel):
@@ -1204,6 +1195,63 @@ def get_farming_tips_endpoint(
 def get_daily_tip_endpoint():
     """Contextual Tip of the Day that rotates each morning."""
     return farming_tips_service.get_tip_of_the_day()
+
+
+# ── Admin Mandi Rate Management (RBAC: admin role required) ──────────────────
+
+class AdminMandiRateInput(BaseModel):
+    crop: str
+    crop_name: Optional[str] = None
+    variety: Optional[str] = ""
+    state: str = "Maharashtra"
+    district: str
+    market: str
+    min_price: float
+    max_price: float
+    modal_price: float
+    unit: str = "₹/Quintal"
+    market_date: str
+    source: str
+    verified: bool = False
+
+
+@app.get("/admin/mandi-rates")
+def admin_list_mandi_rates(admin_user: dict = Depends(require_admin)):
+    return {"rates": mandi_service.list_admin_mandi_rates()}
+
+
+@app.post("/admin/mandi-rates")
+def admin_create_mandi_rate(data: AdminMandiRateInput, admin_user: dict = Depends(require_admin)):
+    try:
+        created = mandi_service.create_mandi_rate(data.model_dump(), admin_user)
+        return {"rate": created}
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@app.put("/admin/mandi-rates/{rate_id}")
+def admin_update_mandi_rate(rate_id: int, data: AdminMandiRateInput, admin_user: dict = Depends(require_admin)):
+    try:
+        updated = mandi_service.update_mandi_rate(rate_id, data.model_dump(), admin_user)
+        if not updated:
+            raise HTTPException(status_code=404, detail="Mandi rate record not found")
+        return {"rate": updated}
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@app.delete("/admin/mandi-rates/{rate_id}")
+def admin_delete_mandi_rate(rate_id: int, admin_user: dict = Depends(require_admin)):
+    deleted = mandi_service.delete_mandi_rate(rate_id, admin_user)
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Mandi rate record not found")
+    return {"message": "Mandi rate deleted"}
+
+
+@app.get("/admin/mandi-audit")
+def admin_mandi_audit(admin_user: dict = Depends(require_admin)):
+    return {"audit": mandi_service.list_mandi_audit_log()}
+
 
 
 

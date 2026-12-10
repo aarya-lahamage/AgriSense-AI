@@ -36,7 +36,6 @@ const CROP_KEYS = [
 const ALLOWED_TYPES = new Set(["image/jpeg", "image/jpg", "image/png", "image/webp"]);
 
 function DiseaseDetection() {
-  const { token } = useAuth();
   const { t } = useLanguage();
   const fileInputRef = useRef(null);
   const [file, setFile] = useState(null);
@@ -113,7 +112,7 @@ function DiseaseDetection() {
     try {
       const res = await fetch(`${API_BASE}/predict/disease?crop=${encodeURIComponent(crop)}`, {
         method: "POST",
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        credentials: "include",
         body: form,
       });
 
@@ -154,12 +153,12 @@ function DiseaseDetection() {
   const isInvalidResult = result && result.valid === false;
 
   return (
-    <div className="w-full max-w-3xl mx-auto space-y-6 pb-12 agri-animate-fade-in">
+    <div className="w-full max-w-5xl mx-auto space-y-6 pb-12 agri-animate-fade-in">
       {/* Header */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#14331B] via-[#1B4332] to-[#24553F] text-white p-6 sm:p-7 shadow-[0_12px_36px_rgba(0,0,0,0.5)] border border-[#E2EAE0]">
+      <div className="relative overflow-hidden rounded-3xl agri-hero-banner text-white p-6 sm:p-7">
         <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-[#84CC16]/20 text-[#BEF264] border border-[#84CC16]/30 mb-2">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-white/10 text-[#BEF264] border border-[#4ADE80]/30 mb-2">
               <Sparkles size={13} />
               <ShinyText text={t.disease.badge} speed={4} className="text-[11px] font-semibold" />
             </div>
@@ -217,7 +216,7 @@ function DiseaseDetection() {
               disabled={loading}
               className="hidden"
             />
-            <div className="w-11 h-11 rounded-2xl bg-[#84CC16]/20 text-[#BEF264] border border-[#84CC16]/30 flex items-center justify-center mx-auto mb-2.5">
+            <div className="w-11 h-11 rounded-2xl bg-[#84CC16]/20 text-[#1B4332] border border-[#84CC16]/30 flex items-center justify-center mx-auto mb-2.5">
               <Upload size={20} />
             </div>
             <p className="text-sm font-semibold text-[#14331B]">
@@ -241,7 +240,7 @@ function DiseaseDetection() {
                 type="button"
                 onClick={handleClearImage}
                 disabled={loading}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-rose-300 hover:text-rose-200 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 px-2.5 py-1 rounded-lg transition cursor-pointer disabled:opacity-40"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-rose-700 hover:text-rose-200 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 px-2.5 py-1 rounded-lg transition cursor-pointer disabled:opacity-40"
               >
                 <X size={13} />
                 <span>{t.disease.removeBtn}</span>
@@ -283,8 +282,8 @@ function DiseaseDetection() {
         </div>
 
         {error && (
-          <div className="p-3.5 bg-red-950/50 border border-red-500/40 rounded-xl text-red-200 text-xs sm:text-sm flex items-center gap-2">
-            <AlertTriangle size={16} className="shrink-0 text-red-400" />
+          <div className="p-3.5 bg-red-50 border border-red-500/40 rounded-xl text-red-700 text-xs sm:text-sm flex items-center gap-2">
+            <AlertTriangle size={16} className="shrink-0 text-red-700" />
             <span>{error}</span>
           </div>
         )}
@@ -304,7 +303,7 @@ function DiseaseDetection() {
                 {result.detected_category && (
                   <p className="text-xs text-amber-200/90 mt-1">
                     {t.disease.detectedCategoryLabel}{" "}
-                    <span className="font-semibold text-white">{result.detected_category}</span>
+                    <span className="font-semibold text-[#14331B]">{result.detected_category}</span>
                   </p>
                 )}
               </div>
@@ -312,16 +311,16 @@ function DiseaseDetection() {
 
             <div className="p-5 space-y-4">
               <div>
-                <h4 className="text-xs font-semibold text-amber-300 uppercase tracking-wider mb-1">
+                <h4 className="text-xs font-semibold text-amber-800 uppercase tracking-wider mb-1">
                   {t.disease.whyNotDiagnosed}
                 </h4>
-                <p className="text-sm text-[#14331B] bg-black/30 p-3.5 rounded-xl border border-[#E2EAE0]">
+                <p className="text-sm text-[#14331B] bg-[#FFFBEB] p-3.5 rounded-xl border border-amber-200">
                   {result.reason}
                 </p>
               </div>
 
               <div className="bg-[#F2F7F0] border border-[#84CC16]/30 rounded-xl p-4 space-y-2">
-                <div className="flex items-center gap-2 text-xs font-semibold text-[#BEF264]">
+                <div className="flex items-center gap-2 text-xs font-semibold text-[#1B4332]">
                   <Camera size={15} />
                   <span>{t.disease.howToUploadTitle}</span>
                 </div>
@@ -340,19 +339,19 @@ function DiseaseDetection() {
 
         {/* VALID HEALTHY OR DISEASED RESULT */}
         {result && result.valid !== false && (
-          <div className="mt-6 border border-[#E2EAE0] rounded-2xl overflow-hidden shadow-xl agri-animate-fade-in">
+          <div className="mt-6 bg-white border border-[#E2EAE0] rounded-2xl overflow-hidden shadow-md agri-animate-fade-in">
             <div
               className={`p-5 flex items-start justify-between gap-3 ${
                 result.is_healthy
-                  ? "bg-gradient-to-r from-[#0F2913] to-[#16381C] border-b border-[#22C55E]/40"
-                  : "bg-gradient-to-r from-[#2B1B0A] to-[#3B240E] border-b border-[#F59E0B]/40"
+                  ? "bg-[#ECFDF5] border-b border-[#A7F3D0]"
+                  : "bg-[#FFFBEB] border-b border-[#FDE68A]"
               }`}
             >
               <div className="flex items-start gap-3">
                 {result.is_healthy ? (
-                  <CheckCircle className="text-[#4ADE80] shrink-0 mt-1" size={24} />
+                  <CheckCircle className="text-[#15803D] shrink-0 mt-1" size={24} />
                 ) : (
-                  <ShieldAlert className="text-[#F59E0B] shrink-0 mt-1" size={24} />
+                  <ShieldAlert className="text-amber-700 shrink-0 mt-1" size={24} />
                 )}
                 <div>
                   <div className="flex items-center gap-2 flex-wrap">
@@ -360,22 +359,22 @@ function DiseaseDetection() {
                       {result.disease_name}
                     </h3>
                     {result.disease_name_hindi && (
-                      <span className="text-sm bg-black/40 px-2.5 py-0.5 rounded-full font-medium text-[#BEF264] border border-[#E2EAE0]">
+                      <span className="text-sm bg-white px-2.5 py-0.5 rounded-full font-medium text-[#1B4332] border border-[#C6DFBF]">
                         {result.disease_name_hindi}
                       </span>
                     )}
                   </div>
                   <p className="text-xs text-[#3D5242] mt-1">
-                    {t.disease.cropLabel} <span className="font-semibold text-white">{result.crop}</span> |{" "}
-                    {t.disease.pathogenLabel} <span className="font-semibold text-white">{result.pathogen_type}</span> |{" "}
-                    {t.disease.severityLabel} <span className="font-semibold text-white">{result.severity}</span>
+                    {t.disease.cropLabel} <span className="font-semibold text-[#14331B]">{result.crop}</span> |{" "}
+                    {t.disease.pathogenLabel} <span className="font-semibold text-[#14331B]">{result.pathogen_type}</span> |{" "}
+                    {t.disease.severityLabel} <span className="font-semibold text-[#14331B]">{result.severity}</span>
                   </p>
                 </div>
               </div>
 
               {result.confidence !== null && result.confidence !== undefined && (
                 <div className="text-right shrink-0">
-                  <span className="text-2xl font-bold text-[#84CC16]">
+                  <span className="text-2xl font-bold text-[#15803D]">
                     <AnimatedCounter value={result.confidence} suffix="%" duration={1200} />
                   </span>
                   <p className="text-[10px] text-[#5A6F5E] uppercase tracking-wider">{t.disease.confidence}</p>
@@ -453,7 +452,7 @@ function DiseaseDetection() {
               {/* Next Steps */}
               {Array.isArray(result.next_steps) && result.next_steps.length > 0 && (
                 <div className="border border-[#84CC16]/25 bg-[#F2F7F0] rounded-xl p-3.5">
-                  <h4 className="text-xs font-semibold text-[#BEF264] mb-1.5 flex items-center gap-1.5">
+                  <h4 className="text-xs font-semibold text-[#1B4332] mb-1.5 flex items-center gap-1.5">
                     <Info size={14} />
                     <span>{t.disease.nextStepsTitle}</span>
                   </h4>
@@ -470,7 +469,7 @@ function DiseaseDetection() {
                 <button
                   type="button"
                   onClick={handleSpeech}
-                  className="flex items-center gap-2 text-xs font-medium bg-[#84CC16]/20 text-[#BEF264] border border-[#84CC16]/30 hover:bg-[#84CC16]/30 px-3.5 py-2 rounded-xl transition cursor-pointer"
+                  className="flex items-center gap-2 text-xs font-medium bg-[#84CC16]/20 text-[#1B4332] border border-[#84CC16]/30 hover:bg-[#84CC16]/30 px-3.5 py-2 rounded-xl transition cursor-pointer"
                 >
                   {speaking ? <VolumeX size={15} /> : <Volume2 size={15} />}
                   <span>{speaking ? t.disease.stopBtn : t.disease.listenBtn}</span>

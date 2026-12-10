@@ -87,14 +87,14 @@ export default function GovernmentSchemes() {
               <div>
                 <div className="flex items-center gap-2">
                   <h3 className="text-lg font-serif font-bold text-[#14331B]">{s.name}</h3>
-                  <span className="text-[10px] font-bold bg-[#84CC16]/20 text-[#BEF264] px-2.5 py-0.5 rounded-full border border-[#84CC16]/30">
+                  <span className="text-[10px] font-bold bg-[#84CC16]/20 text-[#1B4332] px-2.5 py-0.5 rounded-full border border-[#84CC16]/30">
                     {s.badge}
                   </span>
                 </div>
                 <div className="text-xs font-medium text-[#647868] mt-0.5">{s.fullName}</div>
               </div>
 
-              <div className="self-start sm:self-auto text-sm font-serif font-bold text-[#84CC16] bg-black/40 px-3 py-1.5 rounded-xl border border-[#E2EAE0]">
+              <div className="self-start sm:self-auto text-sm font-serif font-bold text-[#1B4332] bg-[#EBF4E7] px-3 py-1.5 rounded-xl border border-[#C6DFBF]">
                 {s.amount}
               </div>
             </div>
@@ -105,12 +105,12 @@ export default function GovernmentSchemes() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
               <div className="bg-[#F7FAF5] p-3.5 rounded-2xl border border-[#E2EAE0]">
-                <div className="text-[10px] uppercase font-bold text-[#84CC16] mb-1">Eligibility Criteria</div>
+                <div className="text-[10px] uppercase font-bold text-[#15803D] mb-1">Eligibility Criteria</div>
                 <p className="text-[#5A6F5E] leading-relaxed">{s.eligibility}</p>
               </div>
 
               <div className="bg-[#F7FAF5] p-3.5 rounded-2xl border border-[#E2EAE0]">
-                <div className="text-[10px] uppercase font-bold text-[#84CC16] mb-1">How &amp; Where to Apply</div>
+                <div className="text-[10px] uppercase font-bold text-[#15803D] mb-1">How &amp; Where to Apply</div>
                 <p className="text-[#5A6F5E] leading-relaxed">{s.howToApply}</p>
               </div>
             </div>

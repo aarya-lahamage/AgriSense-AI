@@ -24,7 +24,7 @@ function timeAgo(isoString) {
 }
 
 function Profile() {
-  const { user, token, logout, login } = useAuth();
+  const { user, logout, login } = useAuth();
   const navigate = useNavigate();
   const [history, setHistory] = useState([]);
   const [loadingHistory, setLoadingHistory] = useState(true);
@@ -40,15 +40,15 @@ function Profile() {
   const [deletingHistory, setDeletingHistory] = useState(false);
 
   const fetchHistory = useCallback(() => {
-    if (!token) return;
+    if (!user) return;
     fetch(`${API_BASE}/history`, {
-      headers: { Authorization: `Bearer ${token}` },
+      credentials: 'include',
     })
       .then((res) => res.json())
       .then((data) => setHistory(data.history || []))
       .catch(() => {})
       .finally(() => setLoadingHistory(false));
-  }, [token]);
+  }, [user]);
 
   useEffect(() => {
     fetchHistory();
@@ -79,8 +79,8 @@ function Profile() {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
         },
+        credentials: 'include',
         body: JSON.stringify({ name: editName.trim(), region: editRegion.trim() || null }),
       });
       if (!res.ok) {
@@ -88,7 +88,7 @@ function Profile() {
         throw new Error(data.detail || 'Failed to update profile');
       }
       const updatedUser = await res.json();
-      login(token, updatedUser);
+      login(updatedUser);
       setEditing(false);
     } catch (err) {
       setEditError(err.message);
@@ -103,7 +103,7 @@ function Profile() {
     try {
       const res = await fetch(`${API_BASE}/history`, {
         method: 'DELETE',
-        headers: { Authorization: `Bearer ${token}` },
+        credentials: 'include',
       });
       if (res.ok) {
         setHistory([]);
@@ -128,19 +128,19 @@ function Profile() {
         borderColor="rgba(132, 204, 22, 0.45)"
         className="p-6 sm:p-8 space-y-6"
       >
-        <div className="flex items-start justify-between">
-          <div className="flex items-center gap-4">
-            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#1E3319] to-[#142311] text-[#84CC16] font-serif font-bold text-2xl flex items-center justify-center border border-[#84CC16]/40 shadow-lg">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex items-center gap-4 min-w-0">
+            <div className="w-16 h-16 rounded-2xl bg-[#1B4332] text-white font-serif font-bold text-2xl flex items-center justify-center border border-[#2D6A4F] shadow-md shrink-0">
               {user?.name?.charAt(0).toUpperCase() || '?'}
             </div>
-            <div>
-              <h2 className="text-xl font-serif font-bold text-[#14331B]">{user?.name || 'Farmer'}</h2>
-              <div className="text-xs text-[#647868] flex items-center gap-1.5 mt-0.5">
+            <div className="min-w-0">
+              <h2 className="text-xl font-serif font-bold text-[#14331B] truncate">{user?.name || 'Farmer'}</h2>
+              <div className="text-xs text-[#5A6F5E] flex items-center gap-1.5 mt-0.5 truncate">
                 <Mail size={13} />
                 <span>{user?.email}</span>
               </div>
-              <div className="text-xs text-[#BEF264] font-semibold flex items-center gap-1.5 mt-1">
-                <MapPin size={13} className="text-[#84CC16]" />
+              <div className="text-xs text-[#1B4332] font-semibold flex items-center gap-1.5 mt-1">
+                <MapPin size={13} className="text-[#15803D]" />
                 <span>{user?.region || 'Maharashtra'}</span>
               </div>
             </div>
@@ -149,7 +149,7 @@ function Profile() {
           {!editing && (
             <button
               onClick={handleStartEdit}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold bg-[#F7FAF5] hover:bg-[#1C2B18] text-[#14331B] px-3.5 py-2 rounded-xl border border-[#DDE6DA] transition cursor-pointer"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold bg-[#F7FAF5] hover:bg-[#EBF4E7] text-[#14331B] px-3.5 py-2 rounded-xl border border-[#DDE6DA] transition cursor-pointer"
             >
               <Pencil size={13} />
               <span>Edit Profile</span>
@@ -160,8 +160,8 @@ function Profile() {
         {/* Edit Profile Form */}
         {editing && (
           <form onSubmit={handleSaveProfile} className="bg-[#F7FAF5] p-4.5 rounded-2xl border border-[#E2EAE0] space-y-3.5">
-            <div className="text-xs font-bold text-[#84CC16] uppercase tracking-wider">Edit Account Details</div>
-            {editError && <p className="text-xs text-red-400">{editError}</p>}
+            <div className="text-xs font-bold text-[#15803D] uppercase tracking-wider">Edit Account Details</div>
+            {editError && <p className="text-xs text-red-700">{editError}</p>}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-[11px] font-semibold text-[#647868] mb-1">Full Name</label>
@@ -205,7 +205,7 @@ function Profile() {
           <span className="text-xs text-[#647868]">Registered Account • AgriSense 2.0</span>
           <button
             onClick={handleLogout}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#F87171] hover:bg-red-950/40 border border-transparent hover:border-red-500/30 px-3.5 py-2 rounded-xl transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#F87171] hover:bg-red-50 border border-transparent hover:border-red-500/30 px-3.5 py-2 rounded-xl transition cursor-pointer"
           >
             <LogOut size={14} />
             <span>Sign Out</span>
@@ -246,7 +246,7 @@ function Profile() {
                   key={item.id}
                   className="bg-[#F7FAF5] p-3.5 rounded-2xl border border-[#E2EAE0] flex items-start gap-3 hover:border-[#CBD8C7] transition"
                 >
-                  <div className="w-8 h-8 rounded-xl bg-[#84CC16]/20 text-[#BEF264] border border-[#84CC16]/30 flex items-center justify-center shrink-0 mt-0.5">
+                  <div className="w-8 h-8 rounded-xl bg-[#84CC16]/20 text-[#1B4332] border border-[#84CC16]/30 flex items-center justify-center shrink-0 mt-0.5">
                     <Icon size={16} />
                   </div>
                   <div className="flex-1 min-w-0">

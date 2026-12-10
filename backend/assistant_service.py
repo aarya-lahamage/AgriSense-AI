@@ -156,6 +156,19 @@ AGRONOMY_KB = [
         "suggestion": {"label": "Scan Leaf for Confirmation", "path": "/disease-detection"},
     },
     {
+        "triggers": ["soybean", "soyabean", "soya", "सोयाबीन", "soybean making", "soybean cultivation"],
+        "title": "Soybean Cultivation Guide (Maharashtra Kharif)",
+        "answer": (
+            "Soybean farming steps for Maharashtra (Kharif):\n"
+            "1. Sowing Time: Mid-June to early July after 75–100 mm monsoon rain.\n"
+            "2. Varieties: JS-335, MAUS-71, Phule Sangam (KDS-726), or JS-9305.\n"
+            "3. Seed & Spacing: 25–30 kg seed/acre; 45 cm row spacing; treat seed with Trichoderma + Rhizobium.\n"
+            "4. Fertilizer at Sowing: ~20 kg DAP + 15 kg MOP per acre (confirm with your Soil Health Card).\n"
+            "5. Care: Keep field weed-free for the first 35 days; watch for yellow mosaic and stem fly."
+        ),
+        "suggestion": {"label": "Check Which Crop to Grow", "path": "/crop-recommendation"},
+    },
+    {
         "triggers": ["rust", "gerua", "ratua", "soybean", "wheat", "pustule"],
         "title": "Rust Disease Control in Wheat and Soybean",
         "answer": (
@@ -396,53 +409,15 @@ def get_rule_response(message: str) -> dict:
         ],
     }
 
-SYSTEM_INSTRUCTION = """You are AgriSense AI, an intelligent, empathetic agronomic assistant for Indian and Maharashtra farmers. You provide accurate, scientifically sound advice on crop selection, pest & disease management, fertilizer dosages (NPK), irrigation, mandi market rates, and government schemes. Answer naturally in the farmer's language (Marathi, Hindi, Hinglish, or English). If verified agronomic context from our Adaptive Agriculture Intelligence Knowledge Base is provided in the prompt, prioritize its verified dosage, chemical safety guidelines, and local best practices."""
-
-def retrieve_adaptive_grounding(message: str) -> dict:
-    """Retrieve verified agricultural knowledge from the Adaptive Dataset."""
-    try:
-        from adaptive_service import get_dataset_records
-        records = get_dataset_records()
-        if not records:
-            return None
-        tokens = set(re.findall(r"\w+", message.lower()))
-        best = None
-        best_score = 0
-        for r in records:
-            combined = f"{r.get('prompt', '')} {r.get('topic', '')} {r.get('crop', '')} {r.get('region', '')}".lower()
-            r_tokens = set(re.findall(r"\w+", combined))
-            overlap = len(tokens & r_tokens)
-            if overlap > best_score:
-                best_score = overlap
-                best = r
-        if best and best_score >= 2:
-            return best
-    except Exception:
-        pass
-    return None
+SYSTEM_INSTRUCTION = """You are AgriSense AI, an intelligent, empathetic agronomic assistant for Indian and Maharashtra farmers. You provide accurate, scientifically sound advice on crop selection, pest & disease management, fertilizer dosages (NPK), irrigation, mandi market rates, and government schemes. Answer naturally in the farmer's language (Marathi, Hindi, Hinglish, or English)."""
 
 def get_response(message: str, history=None) -> dict:
-    """Adaptive Agriculture Intelligence Agent workflow with domain grounding & feedback support."""
-    # Step 1: Check verified adaptive knowledge base for domain grounding
-    grounding = retrieve_adaptive_grounding(message)
-    grounding_info = None
-    if grounding:
-        grounding_info = {
-            "source": grounding.get("source", "Verified ICAR/MPKV Advisory"),
-            "verified_by": grounding.get("verified_by", "Agronomist"),
-            "topic": grounding.get("topic", "General Agriculture"),
-            "crop": grounding.get("crop", "All Crops"),
-            "dataset_id": grounding.get("id", "AGRI-MH"),
-            "verification_status": grounding.get("verification_status", "verified")
-        }
-
+    """AgriSense AI Assistant workflow using Gemini with rule-based fallback."""
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
     if not api_key:
-        res = get_rule_response(message)
-        if grounding:
-            res["grounding"] = grounding_info
-            res["verifiedAnswer"] = grounding.get("response")
-        return res
+        rule_data = get_rule_response(message)
+        rule_data.setdefault("source", "unavailable" if "general AI model" in rule_data.get("replyPrimary", "") else "rule_based_guide")
+        return rule_data
 
     model = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip() or "gemini-2.5-flash"
     contents = []
@@ -460,9 +435,6 @@ def get_response(message: str, history=None) -> dict:
             })
 
     user_text = message[:10000]
-    if grounding:
-        user_text += f"\n\n[VERIFIED AGRONOMIC ADAPTIVE CONTEXT: From {grounding_info['source']} ({grounding_info['verified_by']}): {grounding['response']}]"
-
     contents.append({"role": "user", "parts": [{"text": user_text}]})
 
     payload = {
@@ -500,32 +472,37 @@ def get_response(message: str, history=None) -> dict:
             "replyPrimary": answer,
             "replyAlternate": rule_data.get("replyAlternate", ""),
             "suggestions": rule_data.get("suggestions", []),
-            "grounding": grounding_info
+            "grounding": grounding_info,
+            "source": "ai_gemini",
         }
     except (requests.RequestException, ValueError, RuntimeError) as exc:
         rule_data = get_rule_response(message)
         if grounding:
-            # High-confidence verified answer from Adaptive KB
             return {
                 "reply": grounding["response"],
                 "replyPrimary": grounding["response"],
                 "replyAlternate": rule_data.get("replyAlternate", ""),
                 "suggestions": rule_data.get("suggestions", []),
-                "grounding": grounding_info
+                "grounding": grounding_info,
+                "source": "rule_based_guide",
             }
         is_generic_fallback = "general AI model" in rule_data.get("replyPrimary", "")
         if is_generic_fallback:
+            msg = (
+                "The online AI helper is currently busy or offline. Please try again in a moment, "
+                "or ask a question about Soybean, Cotton, Onion, Wheat, fertilizer, weather, or mandi prices."
+            )
             return {
-                "reply": (
-                    "I couldn't connect to the general AI model just now. Please check the GEMINI_API_KEY, "
-                    "GEMINI_MODEL, internet connection, and API quota in the backend settings, then try again."
-                ),
+                "reply": msg,
+                "replyPrimary": msg,
                 "suggestions": [],
+                "source": "unavailable",
             }
         return {
             "reply": rule_data.get("replyPrimary", "I couldn't answer that right now."),
             "replyPrimary": rule_data.get("replyPrimary", ""),
             "replyAlternate": rule_data.get("replyAlternate", ""),
             "suggestions": rule_data.get("suggestions", []),
-            "grounding": None
+            "grounding": None,
+            "source": "rule_based_guide",
         }

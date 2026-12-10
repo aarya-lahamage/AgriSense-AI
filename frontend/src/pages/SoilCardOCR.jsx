@@ -10,7 +10,6 @@ import ShinyText from '../components/ShinyText';
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000';
 
 export default function SoilCardOCR() {
-  const { token } = useAuth();
   const { t } = useLanguage();
   const navigate = useNavigate();
   const [file, setFile] = useState(null);
@@ -40,7 +39,7 @@ export default function SoilCardOCR() {
       formData.append('file', file);
       const res = await fetch(`${API_BASE}/ocr/soil-card`, {
         method: 'POST',
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        credentials: 'include',
         body: formData,
       });
       if (!res.ok) {
@@ -107,7 +106,7 @@ export default function SoilCardOCR() {
               className="absolute inset-0 opacity-0 cursor-pointer w-full h-full disabled:cursor-not-allowed"
             />
             <div className="space-y-2">
-              <div className="w-12 h-12 rounded-2xl bg-[#84CC16]/20 text-[#BEF264] border border-[#84CC16]/30 flex items-center justify-center mx-auto shadow-xs">
+              <div className="w-12 h-12 rounded-2xl bg-[#84CC16]/20 text-[#1B4332] border border-[#84CC16]/30 flex items-center justify-center mx-auto shadow-xs">
                 <Upload size={22} />
               </div>
               <div className="text-sm font-semibold text-[#14331B]">
@@ -157,7 +156,7 @@ export default function SoilCardOCR() {
         </button>
 
         {error && (
-          <div className="p-4 bg-red-950/40 border border-red-500/40 rounded-2xl text-red-300 text-xs flex items-center gap-2">
+          <div className="p-4 bg-red-50 border border-red-500/40 rounded-2xl text-red-700 text-xs flex items-center gap-2">
             <AlertTriangle size={16} className="shrink-0" />
             <span>{error}</span>
           </div>
@@ -167,12 +166,12 @@ export default function SoilCardOCR() {
         {result && (
           <div className="space-y-4 pt-4 border-t border-[#E2EAE0] agri-animate-fade-in">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-xs font-bold text-[#BEF264]">
-                <CheckCircle2 size={16} className="text-[#84CC16]" />
+              <div className="flex items-center gap-2 text-xs font-bold text-[#1B4332]">
+                <CheckCircle2 size={16} className="text-[#15803D]" />
                 <span>{t.soilCardOcrPage.extractedTitle}</span>
               </div>
               {!hasAnyValue && (
-                <div className="flex items-center gap-1 text-[10px] text-amber-400">
+                <div className="flex items-center gap-1 text-[10px] text-amber-700">
                   <Info size={12} />
                   <span>{t.soilCardOcrPage.noValuesDetected}</span>
                 </div>
@@ -236,7 +235,7 @@ export default function SoilCardOCR() {
 
             <button
               onClick={handleTransferToAdvisor}
-              className="w-full inline-flex items-center justify-center gap-2 bg-[#EBF4E7] hover:bg-[#1E3319] active:scale-[0.99] text-[#BEF264] border border-[#84CC16]/40 font-semibold text-xs py-3.5 rounded-2xl transition shadow-sm cursor-pointer"
+              className="w-full inline-flex items-center justify-center gap-2 bg-[#1B4332] hover:bg-[#14331B] active:scale-[0.99] text-white border border-[#14331B] font-semibold text-sm py-3.5 rounded-2xl transition shadow-sm cursor-pointer"
             >
               <span>{t.soilCardOcrPage.transferBtn}</span>
               <ArrowRight size={14} />

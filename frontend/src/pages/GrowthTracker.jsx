@@ -73,9 +73,9 @@ export default function GrowthTracker() {
           </div>
 
           {growthData?.has_sowing_date && (
-            <div className="bg-black/40 backdrop-blur-md px-4 py-3 rounded-2xl border border-[#E2EAE0] text-xs text-right">
-              <span className="text-[#647868] uppercase text-[10px] font-semibold block">{t.growthTrackerPage.targetHarvest}</span>
-              <span className="font-serif text-base font-bold text-[#BEF264]">
+            <div className="bg-white/15 backdrop-blur-md px-4 py-3 rounded-2xl border border-white/25 text-xs text-right">
+              <span className="text-[#D8F3DC] uppercase text-[10px] font-semibold block">{t.growthTrackerPage.targetHarvest}</span>
+              <span className="font-serif text-base font-bold text-white">
                 {new Date(growthData.harvest_date).toLocaleDateString('en-IN', {
                   day: 'numeric',
                   month: 'short',
@@ -105,8 +105,8 @@ export default function GrowthTracker() {
                   onClick={() => setSelectedCrop(c.key)}
                   className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 ${
                     selectedCrop === c.key
-                      ? 'bg-[#84CC16] text-[#070B06] font-bold shadow-[0_0_12px_rgba(132,204,22,0.4)]'
-                      : 'bg-[#F3F7F1] text-[#3D5242] hover:bg-[#EBF2E8] hover:text-white border border-[#E2EAE0]'
+                      ? 'bg-[#1B4332] text-white font-bold shadow-[0_0_12px_rgba(132,204,22,0.4)]'
+                      : 'bg-[#F3F7F1] text-[#3D5242] hover:bg-[#EBF2E8] hover:text-[#14331B] border border-[#E2EAE0]'
                   }`}
                 >
                   <span>{c.icon}</span>
@@ -118,7 +118,7 @@ export default function GrowthTracker() {
 
           <div className="space-y-1.5">
             <label className="text-xs font-semibold uppercase tracking-wider text-[#647868] flex items-center gap-1.5">
-              <Calendar size={13} className="text-[#84CC16]" />
+              <Calendar size={13} className="text-[#15803D]" />
               <span>{t.growthTrackerPage.sowingDate}</span>
             </label>
             <input
@@ -150,7 +150,7 @@ export default function GrowthTracker() {
                   </span>
                 </div>
               </div>
-              <div className="w-10 h-10 rounded-2xl bg-[#84CC16]/20 text-[#BEF264] flex items-center justify-center">
+              <div className="w-10 h-10 rounded-2xl bg-[#84CC16]/20 text-[#1B4332] flex items-center justify-center">
                 <Sprout size={20} />
               </div>
             </div>
@@ -172,18 +172,18 @@ export default function GrowthTracker() {
                 <span className="text-[11px] text-[#647868] uppercase tracking-wider font-semibold">
                   {t.growthTrackerPage.countdownHarvest}
                 </span>
-                <div className="text-3xl font-serif font-bold text-[#84CC16] mt-1 flex items-baseline gap-1.5">
+                <div className="text-3xl font-serif font-bold text-[#15803D] mt-1 flex items-baseline gap-1.5">
                   <AnimatedCounter value={growthData.days_to_harvest} duration={1000} />
                   <span className="text-xs text-[#647868] font-normal">{t.growthTrackerPage.daysRemaining}</span>
                 </div>
               </div>
-              <div className="w-10 h-10 rounded-2xl bg-amber-500/20 text-amber-400 flex items-center justify-center">
+              <div className="w-10 h-10 rounded-2xl bg-amber-500/20 text-amber-700 flex items-center justify-center">
                 <Clock size={20} />
               </div>
             </div>
             <div className="mt-3 flex items-center justify-between text-[11px] text-[#647868]">
               <span>{t.growthTrackerPage.lifecycleDone.replace('{pct}', growthData.overall_progress_pct)}</span>
-              <span className="text-[#84CC16] font-semibold">
+              <span className="text-[#15803D] font-semibold">
                 {t.growthTrackerPage.targetLabel.replace('{date}', growthData.harvest_date)}
               </span>
             </div>
@@ -198,12 +198,12 @@ export default function GrowthTracker() {
                 <span className="text-[11px] text-[#647868] uppercase tracking-wider font-semibold">
                   {t.growthTrackerPage.currentMilestone}
                 </span>
-                <div className="text-base font-serif font-bold text-[#BEF264] mt-1 flex items-center gap-2">
+                <div className="text-base font-serif font-bold text-[#1B4332] mt-1 flex items-center gap-2">
                   <span>{growthData.current_stage_icon || '🌱'}</span>
                   <span>{growthData.current_stage || growthData.status_label}</span>
                 </div>
               </div>
-              <div className="w-10 h-10 rounded-2xl bg-[#84CC16]/20 text-[#BEF264] flex items-center justify-center">
+              <div className="w-10 h-10 rounded-2xl bg-[#84CC16]/20 text-[#1B4332] flex items-center justify-center">
                 <TrendingUp size={20} />
               </div>
             </div>
@@ -221,7 +221,7 @@ export default function GrowthTracker() {
           borderColor="rgba(132, 204, 22, 0.5)"
           className="p-5 bg-gradient-to-r from-[#142311] to-[#0B1309] border border-[#84CC16]/40 space-y-2"
         >
-          <div className="flex items-center gap-2 text-xs font-bold text-[#84CC16] uppercase tracking-wider">
+          <div className="flex items-center gap-2 text-xs font-bold text-[#15803D] uppercase tracking-wider">
             <Sparkles size={14} />
             <span>{t.growthTrackerPage.immediateProtocol}</span>
           </div>
@@ -234,7 +234,7 @@ export default function GrowthTracker() {
       {/* Stage Timeline Breakdown */}
       <div className="space-y-4">
         <h3 className="font-serif text-lg font-bold text-[#14331B] flex items-center gap-2">
-          <Layers size={18} className="text-[#84CC16]" />
+          <Layers size={18} className="text-[#15803D]" />
           <span>{t.growthTrackerPage.stagesHeading}</span>
         </h3>
 
@@ -265,10 +265,10 @@ export default function GrowthTracker() {
                     <div className="flex items-center gap-3">
                       <div className={`w-8 h-8 rounded-xl flex items-center justify-center text-sm font-bold ${
                         isCurrent
-                          ? 'bg-[#84CC16] text-[#070B06] shadow-sm'
+                          ? 'bg-[#1B4332] text-white shadow-sm'
                           : isCompleted
-                          ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                          : 'bg-[#F3F7F1] text-[#7A8B7E] border border-[#E2EAE0]'
+                          ? 'bg-[#ECFDF5] text-[#15803D] border border-[#A7F3D0]'
+                          : 'bg-[#F3F7F1] text-[#5A6F5E] border border-[#E2EAE0]'
                       }`}>
                         {isCompleted ? '✓' : i + 1}
                       </div>
@@ -278,12 +278,12 @@ export default function GrowthTracker() {
                           <span className="text-base">{stage.icon}</span>
                           <h4 className="text-sm font-serif font-bold text-[#14331B]">{stage.name}</h4>
                           {isCurrent && (
-                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#84CC16] text-[#070B06] uppercase tracking-wider animate-pulse">
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#1B4332] text-white uppercase tracking-wider animate-pulse">
                               {t.growthTrackerPage.activeStage}
                             </span>
                           )}
                           {isCompleted && (
-                            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-700 border border-emerald-500/30">
                               {t.growthTrackerPage.completed}
                             </span>
                           )}
@@ -298,7 +298,7 @@ export default function GrowthTracker() {
                     </div>
 
                     {isCurrent && stage.days_remaining_in_stage !== undefined && (
-                      <div className="text-xs text-[#84CC16] font-semibold bg-black/40 px-3 py-1 rounded-xl border border-[#84CC16]/30 self-start sm:self-auto">
+                      <div className="text-xs text-[#1B4332] font-semibold bg-[#EBF4E7] px-3 py-1 rounded-xl border border-[#C6DFBF] self-start sm:self-auto">
                         {t.growthTrackerPage.stageRemaining
                           .replace('{days}', stage.days_remaining_in_stage)
                           .replace('{pct}', stage.progress_pct)}
@@ -318,7 +318,7 @@ export default function GrowthTracker() {
 
                   {/* Advice Box */}
                   <div className="bg-[#F7FAF5] p-3 rounded-xl border border-[#E2EAE0] text-xs text-[#3D5242] leading-relaxed">
-                    <span className="text-[#84CC16] font-semibold block text-[10px] uppercase mb-0.5">
+                    <span className="text-[#15803D] font-semibold block text-[10px] uppercase mb-0.5">
                       {t.growthTrackerPage.stageGuidelines}
                     </span>
                     {stage.advice}

@@ -64,22 +64,18 @@ export default function LaserScannerOverlay({
 
       {/* Top HUD Telemetry Indicator */}
       <div className="flex items-center justify-between z-10">
-        <div className={`inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-mono font-medium backdrop-blur-md ${scheme.badge}`}>
+        <div className={`inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-medium backdrop-blur-md ${scheme.badge}`}>
           <span className={`w-2 h-2 rounded-full animate-ping ${scheme.dot}`} />
           <span>{title}</span>
-        </div>
-        <div className="text-[10px] font-mono tracking-widest text-emerald-400/80 uppercase">
-          RES: 1080P // SENS: 99.4%
         </div>
       </div>
 
       {/* Bottom Scanning Details */}
-      <div className="z-10 flex items-center justify-between text-xs font-mono">
+      <div className="z-10 flex items-center justify-between text-xs bg-black/50 px-3 py-2 rounded-lg">
         <div className="flex items-center gap-2">
           <Activity className={`w-4 h-4 animate-spin ${scheme.text}`} style={{ animationDuration: '3s' }} />
-          <span className="text-zinc-200 text-xs">{subtitle}</span>
+          <span className="text-white text-xs font-medium">{subtitle}</span>
         </div>
-        <span className="text-zinc-500 text-[10px] hidden sm:inline">CONVNET v4.2</span>
       </div>
     </div>
   );

@@ -30,7 +30,49 @@ def init_db():
             password_hash TEXT NOT NULL,
             salt TEXT NOT NULL,
             region TEXT,
+            role TEXT NOT NULL DEFAULT 'farmer',
             created_at TEXT NOT NULL
+        )
+    """)
+    # Safe migration for existing agrisense.db files created before `role` existed
+    cols = [r["name"] for r in conn.execute("PRAGMA table_info(users)").fetchall()]
+    if "role" not in cols:
+        conn.execute("ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'farmer'")
+
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS mandi_rates (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            crop TEXT NOT NULL,
+            crop_name TEXT NOT NULL,
+            variety TEXT,
+            state TEXT NOT NULL DEFAULT 'Maharashtra',
+            district TEXT NOT NULL,
+            market TEXT NOT NULL,
+            min_price REAL NOT NULL,
+            max_price REAL NOT NULL,
+            modal_price REAL NOT NULL,
+            unit TEXT NOT NULL DEFAULT '₹/Quintal',
+            market_date TEXT NOT NULL,
+            source TEXT NOT NULL,
+            verified INTEGER NOT NULL DEFAULT 0,
+            updated_by INTEGER,
+            updated_by_name TEXT,
+            updated_at TEXT NOT NULL,
+            FOREIGN KEY (updated_by) REFERENCES users (id)
+        )
+    """)
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS mandi_audit_log (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            mandi_rate_id INTEGER,
+            action TEXT NOT NULL,
+            crop TEXT NOT NULL,
+            market TEXT NOT NULL,
+            district TEXT NOT NULL,
+            details TEXT,
+            changed_by INTEGER,
+            changed_by_name TEXT,
+            changed_at TEXT NOT NULL
         )
     """)
     conn.execute("""
@@ -71,10 +113,11 @@ def verify_password(password, salt, stored_hash):
     return hashed == stored_hash
 
 
-def create_token(user_id, email):
+def create_token(user_id, email, role="farmer"):
     payload = {
         "user_id": user_id,
         "email": email,
+        "role": role,
         "exp": datetime.now(timezone.utc) + timedelta(days=TOKEN_EXPIRE_DAYS),
     }
     return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
@@ -90,41 +133,79 @@ def decode_token(token):
 
 
 def register_user(name, email, password, region=None):
+    clean_name = (name or "").strip()
+    clean_email = (email or "").strip().lower()
+    if not clean_name:
+        raise ValueError("Name is required")
+    if not clean_email or "@" not in clean_email:
+        raise ValueError("Please enter a valid email address")
+    if not password or len(password) < 6:
+        raise ValueError("Password must be at least 6 characters")
+
     conn = get_db()
-    existing = conn.execute("SELECT id FROM users WHERE email = ?", (email,)).fetchone()
+    existing = conn.execute("SELECT id FROM users WHERE LOWER(email) = ?", (clean_email,)).fetchone()
     if existing:
         conn.close()
         raise ValueError("An account with this email already exists")
 
     salt, hashed = hash_password(password)
     cursor = conn.execute(
-        "INSERT INTO users (name, email, password_hash, salt, region, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-        (name, email, hashed, salt, region, datetime.now(timezone.utc).isoformat()),
+        "INSERT INTO users (name, email, password_hash, salt, region, role, created_at) VALUES (?, ?, ?, ?, ?, 'farmer', ?)",
+        (clean_name, clean_email, hashed, salt, region.strip() if region else None, datetime.now(timezone.utc).isoformat()),
     )
     conn.commit()
     user_id = cursor.lastrowid
     conn.close()
-    return {"id": user_id, "name": name, "email": email, "region": region}
+    return {"id": user_id, "name": clean_name, "email": clean_email, "region": region.strip() if region else None, "role": "farmer"}
 
 
 def authenticate_user(email, password):
+    clean_email = (email or "").strip().lower()
+    if not clean_email or not password:
+        raise ValueError("Email and password are required")
     conn = get_db()
-    row = conn.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
+    row = conn.execute("SELECT * FROM users WHERE LOWER(email) = ?", (clean_email,)).fetchone()
     conn.close()
     if not row:
         raise ValueError("No account found with this email")
     if not verify_password(password, row["salt"], row["password_hash"]):
         raise ValueError("Incorrect password")
-    return {"id": row["id"], "name": row["name"], "email": row["email"], "region": row["region"]}
+    role = row["role"] if "role" in row.keys() and row["role"] else "farmer"
+    return {"id": row["id"], "name": row["name"], "email": row["email"], "region": row["region"], "role": role}
 
 
 def get_user_by_id(user_id):
     conn = get_db()
-    row = conn.execute("SELECT id, name, email, region FROM users WHERE id = ?", (user_id,)).fetchone()
+    row = conn.execute("SELECT id, name, email, region, role FROM users WHERE id = ?", (user_id,)).fetchone()
     conn.close()
     if not row:
         return None
-    return {"id": row["id"], "name": row["name"], "email": row["email"], "region": row["region"]}
+    return {"id": row["id"], "name": row["name"], "email": row["email"], "region": row["region"], "role": row["role"] or "farmer"}
+
+
+def ensure_admin_user(email: str, password: str, name: str = "AgriSense Admin"):
+    """Create or promote an admin user via server-side configuration/CLI (never public register)."""
+    clean_email = (email or "").strip().lower()
+    if not clean_email or not password or len(password) < 8:
+        raise ValueError("Admin email and password (min 8 chars) required")
+    conn = get_db()
+    existing = conn.execute("SELECT id FROM users WHERE LOWER(email) = ?", (clean_email,)).fetchone()
+    salt, hashed = hash_password(password)
+    if existing:
+        conn.execute(
+            "UPDATE users SET password_hash = ?, salt = ?, role = 'admin', name = ? WHERE id = ?",
+            (hashed, salt, name, existing["id"]),
+        )
+        user_id = existing["id"]
+    else:
+        cursor = conn.execute(
+            "INSERT INTO users (name, email, password_hash, salt, region, role, created_at) VALUES (?, ?, ?, ?, 'Maharashtra', 'admin', ?)",
+            (name, clean_email, hashed, salt, datetime.now(timezone.utc).isoformat()),
+        )
+        user_id = cursor.lastrowid
+    conn.commit()
+    conn.close()
+    return {"id": user_id, "name": name, "email": clean_email, "role": "admin"}
 
 
 def save_prediction(user_id, module, summary):

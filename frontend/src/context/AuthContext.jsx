@@ -5,49 +5,54 @@ const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000';
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
-  const [token, setToken] = useState(() => localStorage.getItem('agrisense_token'));
-  const [loading, setLoading] = useState(() => !!localStorage.getItem('agrisense_token'));
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!token) return;
+    // Scrub any legacy token previously stored in localStorage
+    try {
+      localStorage.removeItem('agrisense_token');
+    } catch {
+      // ignore storage errors
+    }
+
     let isMounted = true;
     fetch(`${API_BASE}/me`, {
-      headers: { Authorization: `Bearer ${token}` },
+      credentials: 'include',
     })
       .then((res) => {
-        if (!res.ok) throw new Error('Invalid session');
+        if (!res.ok) throw new Error('Not authenticated');
         return res.json();
       })
       .then((data) => {
         if (isMounted) setUser(data);
       })
       .catch(() => {
-        if (isMounted) {
-          localStorage.removeItem('agrisense_token');
-          setToken(null);
-          setUser(null);
-        }
+        if (isMounted) setUser(null);
       })
       .finally(() => {
         if (isMounted) setLoading(false);
       });
     return () => { isMounted = false; };
-  }, [token]);
+  }, []);
 
-  const login = (newToken, userData) => {
-    localStorage.setItem('agrisense_token', newToken);
-    setToken(newToken);
+  const login = (userData) => {
     setUser(userData);
   };
 
-  const logout = () => {
-    localStorage.removeItem('agrisense_token');
-    setToken(null);
+  const logout = async () => {
     setUser(null);
+    try {
+      await fetch(`${API_BASE}/logout`, {
+        method: 'POST',
+        credentials: 'include',
+      });
+    } catch {
+      // ignore network error on logout
+    }
   };
 
   return (
-    <AuthContext.Provider value={{ user, token, login, logout, loading }}>
+    <AuthContext.Provider value={{ user, login, logout, loading }}>
       {children}
     </AuthContext.Provider>
   );
