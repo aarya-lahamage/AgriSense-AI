@@ -472,14 +472,14 @@ function ProtectedLayout() {
   if (!user) return <Navigate to="/login" replace />;
 
   return (
-    <div className="min-h-screen bg-[#F6F8F4] text-[#1A2E22]">
+    <div className="min-h-screen bg-[#F6F8F4] text-[#1A2E22] overflow-x-hidden">
       <Sidebar
         open={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
         collapsed={sidebarCollapsed}
         onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
       />
-      <div className={`${sidebarCollapsed ? 'sm:ml-[74px]' : 'sm:ml-[236px]'} flex flex-col min-h-screen transition-all duration-200`}>
+      <div className={`${sidebarCollapsed ? 'sm:ml-[74px]' : 'sm:ml-[236px]'} flex flex-col min-h-screen min-w-0 w-full sm:w-auto overflow-x-hidden transition-all duration-200`}>
         <TopHeaderNav />
 
         {/* Mobile Header Bar */}

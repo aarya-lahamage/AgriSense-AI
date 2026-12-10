@@ -242,8 +242,13 @@ def city_search(query: str):
                     or "Maharashtra"
                 )
 
-                # Avoid duplicate places
-                if not any(abs(r["lat"] - lat) < 0.05 and abs(r["lon"] - lon) < 0.05 for r in results):
+                # Avoid duplicate places by proximity OR identical name+district
+                is_dup = any(
+                    (abs(r["lat"] - lat) < 0.05 and abs(r["lon"] - lon) < 0.05)
+                    or (r["name"].strip().lower() == place_name.strip().lower() and r["district"].strip().lower() == district_name.strip().lower())
+                    for r in results
+                )
+                if not is_dup:
                     results.append({
                         "name": place_name,
                         "district": district_name,
@@ -625,15 +630,18 @@ def weather_advisory(lat: float, lon: float, crop: str = "general"):
             f"&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max,relative_humidity_2m_mean"
             f"&wind_speed_unit=kmh&forecast_days=4&timezone=auto"
         )
-        res = requests.get(url, headers={"User-Agent": "AgriSenseAI-OpenMeteo/1.0"}, timeout=8)
-        data = res.json() if res.status_code == 200 else {}
-
+        res = requests.get(url, headers={"User-Agent": "AgriSenseAI-OpenMeteo/1.0"}, timeout=10)
+        if res.status_code != 200:
+            raise HTTPException(status_code=503, detail="Live weather service is temporarily unavailable. Please try again.")
+        data = res.json()
         current = data.get("current") or {}
         daily = data.get("daily") or {}
+        if "temperature_2m" not in current:
+            raise HTTPException(status_code=503, detail="Live weather data could not be retrieved right now. Please try again.")
 
-        temp = current.get("temperature_2m", 28.5)
-        humidity = current.get("relative_humidity_2m", 50.0)
-        wind = current.get("wind_speed_10m", 10.0)
+        temp = current.get("temperature_2m")
+        humidity = current.get("relative_humidity_2m")
+        wind = current.get("wind_speed_10m", 0.0)
         gusts = current.get("wind_gusts_10m")
         wind_dir_deg = current.get("wind_direction_10m")
         wind_dir_cardinal = None

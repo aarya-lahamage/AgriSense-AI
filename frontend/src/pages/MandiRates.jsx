@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { speakText, stopSpeech, isSpeaking } from '../utils/speech';
 import { useFarmLocation } from '../context/LocationContext';
+import { useLanguage } from '../context/LanguageContext';
 import SpotlightCard from '../components/SpotlightCard';
 import AnimatedCounter from '../components/AnimatedCounter';
 import ShinyText from '../components/ShinyText';
@@ -38,6 +39,8 @@ const CROP_TABS = [
 
 export default function MandiRates() {
   const { savedLocation } = useFarmLocation();
+  const { lang, t } = useLanguage();
+  const isMr = lang === 'mr';
   const [data, setData] = useState([]);
   const [updatedAt, setUpdatedAt] = useState('');
   const [selectedCrop, setSelectedCrop] = useState('');
@@ -145,14 +148,14 @@ export default function MandiRates() {
           <div>
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-[#84CC16]/20 text-[#BEF264] border border-[#84CC16]/30 mb-2">
               <Store size={13} />
-              <ShinyText text="APMC Market Rates & Government MSP" speed={4} className="text-[11px] font-semibold" />
+              <ShinyText text={isMr ? 'APMC बाजारभाव व सरकारी हमीभाव (MSP)' : 'APMC Market Rates & Government MSP'} speed={4} className="text-[11px] font-semibold" />
             </div>
             <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-white">
-              Mandi Price &amp; Arbitrage Intelligence
+              {t.pages.mandiTitle}
             </h2>
             <p className="text-xs sm:text-sm text-[#D8F3DC] mt-1">
-              Curated Maharashtra APMC benchmark rates, 7-day trend reference, MSP floor comparison, and regional freight arbitrage.
-              {updatedAt && <span className="block mt-1 text-[11px] text-[#D8F3DC]/90">Reference Snapshot: {updatedAt} (Benchmark Data)</span>}
+              {t.pages.mandiSub}
+              {updatedAt && <span className="block mt-1 text-[11px] text-[#D8F3DC]/90">{isMr ? `अद्ययावत वेळ: ${updatedAt}` : `Reference Snapshot: ${updatedAt}`}</span>}
             </p>
           </div>
 
@@ -162,7 +165,7 @@ export default function MandiRates() {
             className="self-start sm:self-auto inline-flex items-center gap-1.5 bg-[#EBF2E8] hover:bg-white/20 active:scale-95 text-xs text-[#14331B] font-semibold px-4 py-2.5 rounded-xl border border-[#CBD8C7] transition shadow-sm cursor-pointer"
           >
             <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
-            <span>Update Rates</span>
+            <span>{isMr ? 'दर अद्ययावत करा' : 'Update Rates'}</span>
           </button>
         </div>
       </div>
@@ -333,7 +336,7 @@ export default function MandiRates() {
             <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#647868]" />
             <input
               type="text"
-              placeholder="Filter by Maharashtra District or APMC (e.g. Latur, Akola, Nashik)..."
+              placeholder={isMr ? 'जिल्हा किंवा बाजार समिती शोधा (उदा. लातूर, अकोला, नाशिक)...' : 'Filter by Maharashtra District or APMC (e.g. Latur, Akola, Nashik)...'}
               value={searchDistrict}
               onChange={(e) => setSearchDistrict(e.target.value)}
               className="w-full bg-[#F7FAF5] border border-[#E2EAE0] rounded-xl pl-10 pr-4 py-2.5 text-xs sm:text-sm text-[#14331B] placeholder-[#7A8B7E] focus:outline-none focus:ring-2 focus:ring-[#84CC16]"
@@ -343,7 +346,7 @@ export default function MandiRates() {
             type="submit"
             className="agri-btn-primary px-5 py-2.5 rounded-xl text-xs transition shadow-sm cursor-pointer"
           >
-            Filter Mandis
+            {isMr ? 'बाजारभाव शोधा' : 'Filter Mandis'}
           </button>
           {(selectedCrop || searchDistrict.trim()) && (
             <button
@@ -351,7 +354,7 @@ export default function MandiRates() {
               onClick={handleResetFilters}
               className="px-4 py-2.5 rounded-xl text-xs font-semibold bg-[#F3F7F1] text-[#14331B] border border-[#CBD5C8] hover:bg-[#EBF4E7] transition cursor-pointer"
             >
-              Reset Filters
+              {isMr ? 'फिल्टर काढा' : 'Reset Filters'}
             </button>
           )}
         </form>
@@ -359,7 +362,7 @@ export default function MandiRates() {
         {/* Commodity Category Tabs */}
         <div>
           <div className="text-[11px] font-bold text-[#647868] uppercase tracking-wider mb-2">
-            Filter by Commodity
+            {isMr ? 'पीक निवडा' : 'Filter by Commodity'}
           </div>
           <div className="flex flex-wrap gap-2">
             {CROP_TABS.map((tab) => {

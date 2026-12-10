@@ -37,6 +37,52 @@ const QUICK_QUESTIONS_BY_LANG = {
   ],
 };
 
+function renderInlineBold(text) {
+  const parts = String(text || '').split(/(\*\*[^*]+\*\*)/g);
+  return parts.map((part, i) => {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      return <strong key={i} className="font-bold text-[#14331B]">{part.slice(2, -2)}</strong>;
+    }
+    return <span key={i}>{part}</span>;
+  });
+}
+
+function FormattedMessage({ text }) {
+  const lines = String(text || '').split('\n');
+  return (
+    <div className="space-y-1.5 text-[#14331B]">
+      {lines.map((raw, idx) => {
+        const line = raw.trim();
+        if (!line) return <div key={idx} className="h-1" />;
+        if (line === '---') return <hr key={idx} className="border-[#DDE6DA] my-2" />;
+        if (line.startsWith('### ')) {
+          return (
+            <h4 key={idx} className="font-serif font-bold text-sm text-[#1B4332] pt-1.5">
+              {renderInlineBold(line.slice(4))}
+            </h4>
+          );
+        }
+        if (line.startsWith('## ')) {
+          return (
+            <h3 key={idx} className="font-serif font-bold text-base text-[#14331B] pt-1.5">
+              {renderInlineBold(line.slice(3))}
+            </h3>
+          );
+        }
+        if (line.startsWith('* ') || line.startsWith('- ') || line.startsWith('• ')) {
+          return (
+            <div key={idx} className="flex items-start gap-2 pl-1">
+              <span className="text-[#15803D] font-bold mt-0.5">•</span>
+              <span className="flex-1">{renderInlineBold(line.slice(2))}</span>
+            </div>
+          );
+        }
+        return <p key={idx}>{renderInlineBold(raw)}</p>;
+      })}
+    </div>
+  );
+}
+
 function makeWelcomeMessage(name, lang) {
   const isMr = lang === 'mr';
   return {
@@ -94,7 +140,9 @@ function AIAssistant() {
         headers: { 'Content-Type': 'application/json' },
         signal: controller.signal,
         body: JSON.stringify({
-          message: lang === 'mr' ? `${query} (Please reply in simple Marathi)` : query,
+          message: lang === 'mr'
+            ? `${query} (Please reply in simple Marathi)`
+            : `${query} (Please reply in simple English)`,
           history: historyPayload,
         }),
       });
@@ -223,7 +271,7 @@ function AIAssistant() {
                       : 'bg-[#F7FAF5] text-[#14331B] border border-[#E2EAE0] rounded-tl-xs'
                   }`}
                 >
-                  <div className="whitespace-pre-line text-[#14331B]">{m.text}</div>
+                  <FormattedMessage text={m.text} />
 
                   {/* Audio speak row & source badge for assistant messages */}
                   {!isUser && (

@@ -163,7 +163,7 @@ export default function Dashboard() {
       <div className="relative overflow-hidden rounded-3xl agri-hero-banner p-7 sm:p-9 text-white">
         <FloatingBotanicals />
         <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-          <div className="lg:col-span-8 space-y-3">
+          <div className="lg:col-span-8 min-w-0 space-y-3">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-[#4ADE80]/30 text-[#BEF264] text-[11px] font-bold uppercase tracking-wider">
               <Sparkles size={13} className="text-[#4ADE80]" />
               <ShinyText text="AGRISENSE DECISION INTELLIGENCE" speed={3.5} className="text-[11px] font-bold tracking-wider" />
@@ -190,7 +190,7 @@ export default function Dashboard() {
                 to="/crop-compare"
                 className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-semibold transition border border-white/20 backdrop-blur-sm"
               >
-                <Scale size={16} className="text-[#1B4332]" />
+                <Scale size={16} className="text-[#BEF264]" />
                 <span>{t.dashboard.compareCrops}</span>
               </Link>
 
