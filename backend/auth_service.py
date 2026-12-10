@@ -76,6 +76,16 @@ def init_db():
         )
     """)
     conn.execute("""
+        CREATE TABLE IF NOT EXISTS admin_permissions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL,
+            district TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            UNIQUE(user_id, district),
+            FOREIGN KEY (user_id) REFERENCES users (id)
+        )
+    """)
+    conn.execute("""
         CREATE TABLE IF NOT EXISTS predictions (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             user_id INTEGER NOT NULL,
@@ -159,6 +169,68 @@ def register_user(name, email, password, region=None):
     return {"id": user_id, "name": clean_name, "email": clean_email, "region": region.strip() if region else None, "role": "farmer"}
 
 
+DISTRICT_CANONICAL = {
+    "chhatrapati sambhajinagar": "aurangabad",
+    "sambhajinagar": "aurangabad",
+    "dharashiv": "osmanabad",
+    "ahilyanagar": "ahmednagar",
+    "ahmadnagar": "ahmednagar",
+}
+
+
+def normalize_district_name(district: str) -> str:
+    cleaned = (district or "").strip()
+    return cleaned
+
+
+def is_district_authorized(assigned_districts: list[str], target_district: str) -> bool:
+    if not assigned_districts:
+        return False
+    if "*" in assigned_districts:
+        return True
+    target_low = (target_district or "").strip().lower()
+    if not target_low:
+        return False
+    target_canon = DISTRICT_CANONICAL.get(target_low, target_low)
+    for d in assigned_districts:
+        d_low = (d or "").strip().lower()
+        d_canon = DISTRICT_CANONICAL.get(d_low, d_low)
+        if d_low == target_low or d_canon == target_canon:
+            return True
+    return False
+
+
+def get_admin_districts(user_id: int) -> list[str]:
+    conn = get_db()
+    rows = conn.execute(
+        "SELECT district FROM admin_permissions WHERE user_id = ? ORDER BY district ASC",
+        (user_id,),
+    ).fetchall()
+    conn.close()
+    return [r["district"] for r in rows]
+
+
+def set_admin_districts(user_id: int, districts: list[str]) -> list[str]:
+    clean = []
+    seen = set()
+    for d in districts or []:
+        val = normalize_district_name(d)
+        if val and val.lower() not in seen:
+            seen.add(val.lower())
+            clean.append(val)
+    conn = get_db()
+    conn.execute("DELETE FROM admin_permissions WHERE user_id = ?", (user_id,))
+    now_iso = datetime.now(timezone.utc).isoformat()
+    for d in clean:
+        conn.execute(
+            "INSERT INTO admin_permissions (user_id, district, created_at) VALUES (?, ?, ?)",
+            (user_id, d, now_iso),
+        )
+    conn.commit()
+    conn.close()
+    return clean
+
+
 def authenticate_user(email, password):
     clean_email = (email or "").strip().lower()
     if not clean_email or not password:
@@ -171,7 +243,15 @@ def authenticate_user(email, password):
     if not verify_password(password, row["salt"], row["password_hash"]):
         raise ValueError("Incorrect password")
     role = row["role"] if "role" in row.keys() and row["role"] else "farmer"
-    return {"id": row["id"], "name": row["name"], "email": row["email"], "region": row["region"], "role": role}
+    districts = get_admin_districts(row["id"]) if role == "admin" else []
+    return {
+        "id": row["id"],
+        "name": row["name"],
+        "email": row["email"],
+        "region": row["region"],
+        "role": role,
+        "assigned_districts": districts,
+    }
 
 
 def get_user_by_id(user_id):
@@ -180,10 +260,19 @@ def get_user_by_id(user_id):
     conn.close()
     if not row:
         return None
-    return {"id": row["id"], "name": row["name"], "email": row["email"], "region": row["region"], "role": row["role"] or "farmer"}
+    role = row["role"] or "farmer"
+    districts = get_admin_districts(row["id"]) if role == "admin" else []
+    return {
+        "id": row["id"],
+        "name": row["name"],
+        "email": row["email"],
+        "region": row["region"],
+        "role": role,
+        "assigned_districts": districts,
+    }
 
 
-def ensure_admin_user(email: str, password: str, name: str = "AgriSense Admin"):
+def ensure_admin_user(email: str, password: str, name: str = "AgriSense Admin", districts: list[str] | None = None):
     """Create or promote an admin user via server-side configuration/CLI (never public register)."""
     clean_email = (email or "").strip().lower()
     if not clean_email or not password or len(password) < 8:
@@ -205,7 +294,12 @@ def ensure_admin_user(email: str, password: str, name: str = "AgriSense Admin"):
         user_id = cursor.lastrowid
     conn.commit()
     conn.close()
-    return {"id": user_id, "name": name, "email": clean_email, "role": "admin"}
+    if districts is not None:
+        assigned = set_admin_districts(user_id, districts)
+    else:
+        existing_districts = get_admin_districts(user_id)
+        assigned = existing_districts if existing_districts else set_admin_districts(user_id, ["*"])
+    return {"id": user_id, "name": name, "email": clean_email, "role": "admin", "assigned_districts": assigned}
 
 
 def save_prediction(user_id, module, summary):

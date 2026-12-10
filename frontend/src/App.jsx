@@ -58,14 +58,21 @@ import PestRadar from './pages/PestRadar';
 import CropCompare from './pages/CropCompare';
 import GrowthTracker from './pages/GrowthTracker';
 import AdminMandi from './pages/AdminMandi';
+import AdminLogin from './pages/AdminLogin';
 import NotFound from './pages/NotFound';
 
 function AdminRoute({ children }) {
   const { user, loading } = useAuth();
-  if (loading) return null;
-  if (!user || user.role !== 'admin') {
-    return <Navigate to="/" replace />;
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-[#FAF9F5] flex flex-col items-center justify-center gap-3 text-xs text-[#4A5D50]">
+        <div className="w-8 h-8 border-2 border-[#E2E8DF] border-t-[#2F855A] rounded-full animate-spin" />
+        <span>Verifying admin session...</span>
+      </div>
+    );
   }
+  if (!user) return <Navigate to="/admin/login" replace />;
+  if (user.role !== 'admin') return <Navigate to="/" replace />;
   return children;
 }
 
@@ -222,30 +229,6 @@ function Sidebar({ open, onClose, collapsed, onToggleCollapse }) {
               </Link>
             );
           })}
-          {user?.role === 'admin' && (
-            <Link
-              to="/admin/mandi"
-              onClick={onClose}
-              title={collapsed ? 'Admin Mandi' : undefined}
-              className={`group relative flex items-center ${
-                collapsed ? 'justify-center px-2 py-2.5' : 'gap-3 px-3 py-2.5'
-              } rounded-xl text-[13px] transition-all duration-150 select-none ${
-                location.pathname === '/admin/mandi'
-                  ? 'bg-[#EBF4E7] text-[#14331B] font-semibold'
-                  : 'text-[#4F6354] font-medium hover:text-[#14331B] hover:bg-[#F5F8F3]'
-              }`}
-            >
-              {location.pathname === '/admin/mandi' && !collapsed && (
-                <span className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 bg-[#1B4332] rounded-r-full" />
-              )}
-              <ShieldCheck
-                size={18}
-                strokeWidth={location.pathname === '/admin/mandi' ? 2.2 : 1.75}
-                className={location.pathname === '/admin/mandi' ? 'text-[#1B4332] shrink-0' : 'text-[#6D8071] group-hover:text-[#1B4332] shrink-0'}
-              />
-              {!collapsed && <span className="truncate">Admin Mandi</span>}
-            </Link>
-          )}
         </nav>
 
         {/* Desktop Collapse Toggle */}
@@ -470,6 +453,7 @@ function ProtectedLayout() {
     );
   }
   if (!user) return <Navigate to="/login" replace />;
+  if (user.role === 'admin') return <Navigate to="/admin/mandi" replace />;
 
   return (
     <div className="min-h-screen bg-[#F6F8F4] text-[#1A2E22] overflow-x-hidden">
@@ -541,7 +525,6 @@ function ProtectedLayout() {
             <Route path="/soil-card-ocr" element={<SoilCardOCR />} />
             <Route path="/farm-budget" element={<FarmBudgetPlanner />} />
             <Route path="/profile" element={<Profile />} />
-            <Route path="/admin/mandi" element={<AdminRoute><AdminMandi /></AdminRoute>} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </main>
@@ -559,6 +542,9 @@ function App() {
             <LocationModal />
             <Routes>
               <Route path="/login" element={<Login />} />
+              <Route path="/admin/login" element={<AdminLogin />} />
+              <Route path="/admin" element={<Navigate to="/admin/mandi" replace />} />
+              <Route path="/admin/mandi" element={<AdminRoute><AdminMandi /></AdminRoute>} />
               <Route path="/*" element={<ProtectedLayout />} />
             </Routes>
           </BrowserRouter>

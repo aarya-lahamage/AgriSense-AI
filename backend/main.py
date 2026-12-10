@@ -37,10 +37,13 @@ app = FastAPI(
 auth_service.init_db()
 if os.getenv("ADMIN_EMAIL") and os.getenv("ADMIN_PASSWORD"):
     try:
+        raw_districts = os.getenv("ADMIN_DISTRICTS", "*")
+        env_districts = [d.strip() for d in raw_districts.split(",") if d.strip()] or ["*"]
         auth_service.ensure_admin_user(
             os.getenv("ADMIN_EMAIL"),
             os.getenv("ADMIN_PASSWORD"),
             os.getenv("ADMIN_NAME", "AgriSense Admin"),
+            districts=env_districts,
         )
     except Exception as _admin_err:
         print(f"[admin_init] Skipped admin bootstrap: {_admin_err}")
@@ -1223,9 +1226,29 @@ class AdminMandiRateInput(BaseModel):
     verified: bool = False
 
 
+@app.post("/admin/login")
+def admin_login(data: LoginInput, request: Request, response: Response):
+    try:
+        user = auth_service.authenticate_user(data.email, data.password)
+    except ValueError as e:
+        raise HTTPException(status_code=401, detail=str(e))
+    if user.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="Admin account required for this portal")
+    token = auth_service.create_token(user["id"], user["email"], user["role"])
+    _set_session_cookie(response, request, token)
+    return {"user": user}
+
+
 @app.get("/admin/mandi-rates")
-def admin_list_mandi_rates(admin_user: dict = Depends(require_admin)):
-    return {"rates": mandi_service.list_admin_mandi_rates()}
+def admin_list_mandi_rates(district: Optional[str] = None, admin_user: dict = Depends(require_admin)):
+    try:
+        rates = mandi_service.list_admin_mandi_rates(
+            assigned_districts=admin_user.get("assigned_districts", []),
+            district_filter=district,
+        )
+        return {"rates": rates, "assigned_districts": admin_user.get("assigned_districts", [])}
+    except PermissionError as e:
+        raise HTTPException(status_code=403, detail=str(e))
 
 
 @app.post("/admin/mandi-rates")
@@ -1233,6 +1256,8 @@ def admin_create_mandi_rate(data: AdminMandiRateInput, admin_user: dict = Depend
     try:
         created = mandi_service.create_mandi_rate(data.model_dump(), admin_user)
         return {"rate": created}
+    except PermissionError as e:
+        raise HTTPException(status_code=403, detail=str(e))
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
@@ -1244,21 +1269,26 @@ def admin_update_mandi_rate(rate_id: int, data: AdminMandiRateInput, admin_user:
         if not updated:
             raise HTTPException(status_code=404, detail="Mandi rate record not found")
         return {"rate": updated}
+    except PermissionError as e:
+        raise HTTPException(status_code=403, detail=str(e))
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
 
 @app.delete("/admin/mandi-rates/{rate_id}")
 def admin_delete_mandi_rate(rate_id: int, admin_user: dict = Depends(require_admin)):
-    deleted = mandi_service.delete_mandi_rate(rate_id, admin_user)
-    if not deleted:
-        raise HTTPException(status_code=404, detail="Mandi rate record not found")
-    return {"message": "Mandi rate deleted"}
+    try:
+        deleted = mandi_service.delete_mandi_rate(rate_id, admin_user)
+        if not deleted:
+            raise HTTPException(status_code=404, detail="Mandi rate record not found")
+        return {"message": "Mandi rate deleted"}
+    except PermissionError as e:
+        raise HTTPException(status_code=403, detail=str(e))
 
 
 @app.get("/admin/mandi-audit")
 def admin_mandi_audit(admin_user: dict = Depends(require_admin)):
-    return {"audit": mandi_service.list_mandi_audit_log()}
+    return {"audit": mandi_service.list_mandi_audit_log(assigned_districts=admin_user.get("assigned_districts", []))}
 
 
 

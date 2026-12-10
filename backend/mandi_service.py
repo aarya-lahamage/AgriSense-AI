@@ -262,20 +262,34 @@ def _load_admin_mandi_rows():
         return []
 
 
-def list_admin_mandi_rates():
-    return _load_admin_mandi_rows()
+def list_admin_mandi_rates(assigned_districts: list[str] | None = None, district_filter: str | None = None):
+    rows = _load_admin_mandi_rows()
+    if assigned_districts is not None:
+        if district_filter and district_filter.strip():
+            if not auth_service.is_district_authorized(assigned_districts, district_filter):
+                raise PermissionError(f"Not authorized to view mandi rates for district '{district_filter}'")
+            return [r for r in rows if auth_service.is_district_authorized([district_filter], r["district"])]
+        return [r for r in rows if auth_service.is_district_authorized(assigned_districts, r["district"])]
+    return rows
 
 
-def list_mandi_audit_log(limit: int = 50):
+def list_mandi_audit_log(assigned_districts: list[str] | None = None, limit: int = 50):
     conn = auth_service.get_db()
     rows = conn.execute(
-        "SELECT * FROM mandi_audit_log ORDER BY id DESC LIMIT ?", (limit,)
+        "SELECT * FROM mandi_audit_log ORDER BY id DESC LIMIT ?", (limit * 3,)
     ).fetchall()
     conn.close()
-    return [dict(r) for r in rows]
+    items = [dict(r) for r in rows]
+    if assigned_districts is not None:
+        items = [r for r in items if auth_service.is_district_authorized(assigned_districts, r["district"])]
+    return items[:limit]
 
 
 def create_mandi_rate(payload: dict, admin_user: dict):
+    assigned = admin_user.get("assigned_districts", [])
+    if not auth_service.is_district_authorized(assigned, payload["district"]):
+        raise PermissionError(f"Not authorized to add mandi rates for district '{payload['district']}'")
+
     min_p = float(payload["min_price"])
     max_p = float(payload["max_price"])
     modal_p = float(payload["modal_price"])
@@ -335,6 +349,7 @@ def create_mandi_rate(payload: dict, admin_user: dict):
 
 
 def update_mandi_rate(rate_id: int, payload: dict, admin_user: dict):
+    assigned = admin_user.get("assigned_districts", [])
     min_p = float(payload["min_price"])
     max_p = float(payload["max_price"])
     modal_p = float(payload["modal_price"])
@@ -346,6 +361,12 @@ def update_mandi_rate(rate_id: int, payload: dict, admin_user: dict):
     if not existing:
         conn.close()
         return None
+    if not auth_service.is_district_authorized(assigned, existing["district"]):
+        conn.close()
+        raise PermissionError(f"Not authorized to modify mandi rates for district '{existing['district']}'")
+    if not auth_service.is_district_authorized(assigned, payload["district"]):
+        conn.close()
+        raise PermissionError(f"Not authorized to move mandi rates to district '{payload['district']}'")
 
     crop_key = payload["crop"].strip().lower()
     crop_name = (payload.get("crop_name") or CROP_LABELS.get(crop_key) or crop_key.title()).strip()
@@ -401,11 +422,15 @@ def update_mandi_rate(rate_id: int, payload: dict, admin_user: dict):
 
 
 def delete_mandi_rate(rate_id: int, admin_user: dict) -> bool:
+    assigned = admin_user.get("assigned_districts", [])
     conn = auth_service.get_db()
     existing = conn.execute("SELECT * FROM mandi_rates WHERE id = ?", (rate_id,)).fetchone()
     if not existing:
         conn.close()
         return False
+    if not auth_service.is_district_authorized(assigned, existing["district"]):
+        conn.close()
+        raise PermissionError(f"Not authorized to delete mandi rates for district '{existing['district']}'")
     now_iso = datetime.now(timezone.utc).isoformat()
     conn.execute("DELETE FROM mandi_rates WHERE id = ?", (rate_id,))
     conn.execute(
