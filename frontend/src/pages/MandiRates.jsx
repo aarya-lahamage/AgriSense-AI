@@ -182,23 +182,25 @@ export default function MandiRates() {
               <Truck size={20} />
             </div>
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
                 <h3 className="font-serif text-base sm:text-lg font-bold text-[#14331B]">
-                  Regional Mandi Arbitrage &amp; Freight Optimizer
+                  {isMr ? 'बाजार वाहतूक नफा अंदाज' : 'Regional Mandi Arbitrage & Freight Optimizer'}
                 </h3>
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#84CC16]/20 text-[#1B4332] border border-[#84CC16]/30">
-                  Profit Engine
+                  {isMr ? 'नफा तुलना' : 'Profit Engine'}
                 </span>
               </div>
               <p className="text-xs text-[#647868]">
-                Compare transport freight costs vs price differences across major Maharashtra APMC hubs.
+                {isMr
+                  ? 'महाराष्ट्रातील बाजार समित्यांमधील दर आणि वाहतूक खर्च वजा करून निव्वळ नफा पहा.'
+                  : 'Compare transport freight costs vs price differences across major Maharashtra APMC hubs.'}
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-1.5 text-xs font-semibold text-[#1B4332] bg-[#EBF4E7] px-3 py-1.5 rounded-xl border border-[#C6DFBF] self-start sm:self-auto">
             <Navigation size={13} className="text-[#15803D]" />
-            <span>Origin: {savedLocation?.name || 'Select Location'}</span>
+            <span>{isMr ? 'ठिकाण:' : 'Origin:'} {savedLocation?.name || (isMr ? 'ठिकाण निवडा' : 'Select Location')}</span>
           </div>
         </div>
 
@@ -206,7 +208,7 @@ export default function MandiRates() {
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 items-end">
           <div className="space-y-1">
             <label className="text-[11px] font-semibold text-[#647868] uppercase tracking-wider block">
-              Commodity to Sell
+              {isMr ? 'विकायचे पीक' : 'Commodity to Sell'}
             </label>
             <select
               value={arbitrageCrop}
@@ -377,7 +379,7 @@ export default function MandiRates() {
                       : 'bg-[#F4F7F2] text-[#5A6F5E] hover:text-[#14331B] border border-[#E2EAE0] hover:border-white/25'
                   }`}
                 >
-                  {tab.label}
+                  {tab.id === '' ? (isMr ? 'सर्व पिके' : 'All Commodities') : tab.label}
                 </button>
               );
             })}
@@ -444,17 +446,19 @@ export default function MandiRates() {
                       </span>
                     </div>
                     <div className="text-xs text-[#4A6150] mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
-                      <span>Unit: <strong className="text-[#14331B]">{item.unit}</strong></span>
+                      <span>{isMr ? 'एकक:' : 'Unit:'} <strong className="text-[#14331B]">{item.unit}</strong></span>
                       <span>•</span>
-                      <span>Updated on: <strong className="text-[#14331B]">{item.market_date || 'Reference'}</strong></span>
+                      <span>{isMr ? 'तारीख:' : 'Updated on:'} <strong className="text-[#14331B]">{item.market_date || (isMr ? 'संदर्भ' : 'Reference')}</strong></span>
                       <span>•</span>
-                      <span>Source: <strong className="text-[#14331B]">{item.data_source || 'Curated APMC Reference'}</strong></span>
+                      <span>{isMr ? 'स्रोत:' : 'Source:'} <strong className="text-[#14331B]">{item.data_source || (isMr ? 'APMC संदर्भ दर' : 'Curated APMC Reference')}</strong></span>
                       <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold border ${
                         item.verified
                           ? 'bg-[#ECFDF5] text-[#15803D] border-[#A7F3D0]'
                           : 'bg-[#FFFBEB] text-amber-800 border-[#FDE68A]'
                       }`}>
-                        {item.verified ? 'Verified' : 'Reference Benchmark (Not Live API)'}
+                        {item.verified
+                          ? (isMr ? 'सत्यापित' : 'Verified')
+                          : (isMr ? 'संदर्भ दर (थेट API नाही)' : 'Reference Benchmark (Not Live API)')}
                       </span>
                     </div>
                   </div>
@@ -469,7 +473,7 @@ export default function MandiRates() {
                       }`}
                     >
                       {speakingId === item.crop ? <VolumeX size={13} /> : <Volume2 size={13} />}
-                      <span>Audio Advisory</span>
+                      <span>{isMr ? 'ऑडिओ सल्ला' : 'Audio Advisory'}</span>
                     </button>
 
                     <div className="text-right">
