@@ -109,7 +109,13 @@ def get_db():
     if db_url.startswith("postgresql://"):
         import psycopg
         from psycopg.rows import dict_row
-        conn = psycopg.connect(db_url, row_factory=dict_row)
+        # Disable server-side prepared statements for Supabase Transaction Pooler (PgBouncer port 6543)
+        conn = psycopg.connect(
+            db_url,
+            row_factory=dict_row,
+            prepare_threshold=None,
+            connect_timeout=10,
+        )
         return _PgConnectionWrapper(conn)
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
@@ -620,8 +626,11 @@ def get_db_storage_status(assigned_districts: list[str] | None = None) -> dict:
 
     pg_mode = is_postgres()
     if pg_mode:
-        size_row = conn.execute("SELECT pg_database_size(current_database()) AS sz").fetchone()
-        file_size = int(size_row["sz"]) if size_row else 0
+        try:
+            size_row = conn.execute("SELECT pg_database_size(current_database()) AS sz").fetchone()
+            file_size = int(size_row["sz"]) if size_row else 0
+        except Exception:
+            file_size = 0
         parsed_host = urlparse(_get_database_url()).hostname or "supabase-postgres"
         engine_label = "Supabase PostgreSQL"
         db_location = f"{parsed_host}/postgres"

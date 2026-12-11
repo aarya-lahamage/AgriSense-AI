@@ -1,4 +1,4 @@
-"""
+r"""
 AgriSense AI — Safe SQLite-to-Supabase PostgreSQL Migration Script
 1. Backs up backend/agrisense.db (binary copy + JSON snapshot) into backend/backups/.
 2. Initializes all 6 tables in Supabase PostgreSQL via auth_service.init_db().
@@ -95,7 +95,11 @@ def migrate():
     sconn.row_factory = sqlite3.Row
 
     import psycopg
-    pconn = psycopg.connect(auth_service._get_database_url())
+    pconn = psycopg.connect(
+        auth_service._get_database_url(),
+        prepare_threshold=None,
+        connect_timeout=10,
+    )
     pcur = pconn.cursor()
 
     sqlite_counts = {}
