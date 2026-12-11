@@ -37,6 +37,7 @@ desktop.ini
 # Local databases
 *.sqlite3
 *.db
+backend/backups/
 
 # ML / temporary files
 *.tmp

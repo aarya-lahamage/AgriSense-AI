@@ -1,7 +1,9 @@
 import sqlite3
 import hashlib
 import os
+import re
 import jwt
+from urllib.parse import urlparse
 from datetime import datetime, timedelta, timezone
 from dotenv import load_dotenv
 
@@ -18,7 +20,97 @@ if _db_parent:
     os.makedirs(_db_parent, exist_ok=True)
 
 
+def _get_database_url() -> str:
+    url = os.getenv("DATABASE_URL", "").strip()
+    if not url:
+        return ""
+    if url.startswith("postgres://"):
+        url = "postgresql://" + url[len("postgres://"):]
+    if url.startswith("postgresql://") and "sslmode=" not in url:
+        sep = "&" if "?" in url else "?"
+        url = f"{url}{sep}sslmode=require"
+    return url
+
+
+def is_postgres() -> bool:
+    return _get_database_url().startswith("postgresql://")
+
+
+class _DualRow(dict):
+    """Dict row that also supports integer indexing (row[0]) like sqlite3.Row."""
+    def __init__(self, data: dict):
+        super().__init__(data)
+        self._values = list(data.values())
+
+    def __getitem__(self, key):
+        if isinstance(key, int):
+            return self._values[key]
+        return super().__getitem__(key)
+
+
+class _PgCursorWrapper:
+    def __init__(self, cur, lastrowid=None):
+        self._cur = cur
+        self.lastrowid = lastrowid
+
+    def fetchone(self):
+        row = self._cur.fetchone()
+        return _DualRow(row) if row is not None else None
+
+    def fetchall(self):
+        return [_DualRow(r) for r in self._cur.fetchall()]
+
+
+def _translate_sql_to_pg(sql: str) -> tuple[str, bool]:
+    """Translate SQLite `?` placeholders to `%s` and append `RETURNING id` on INSERT."""
+    out = []
+    in_single_quote = False
+    for ch in sql:
+        if ch == "'":
+            in_single_quote = not in_single_quote
+            out.append(ch)
+        elif ch == "?" and not in_single_quote:
+            out.append("%s")
+        else:
+            out.append(ch)
+    pg_sql = "".join(out).strip()
+
+    has_returning = False
+    if re.match(r"^INSERT\s+INTO\s+", pg_sql, re.IGNORECASE) and "RETURNING" not in pg_sql.upper():
+        pg_sql = pg_sql.rstrip(";") + " RETURNING id"
+        has_returning = True
+    return pg_sql, has_returning
+
+
+class _PgConnectionWrapper:
+    def __init__(self, conn):
+        self._conn = conn
+
+    def execute(self, sql: str, params=()):
+        pg_sql, has_returning = _translate_sql_to_pg(sql)
+        cur = self._conn.cursor()
+        cur.execute(pg_sql, tuple(params) if params is not None else ())
+        lastrowid = None
+        if has_returning:
+            row = cur.fetchone()
+            if row is not None:
+                lastrowid = row.get("id") if isinstance(row, dict) else row[0]
+        return _PgCursorWrapper(cur, lastrowid=lastrowid)
+
+    def commit(self):
+        self._conn.commit()
+
+    def close(self):
+        self._conn.close()
+
+
 def get_db():
+    db_url = _get_database_url()
+    if db_url.startswith("postgresql://"):
+        import psycopg
+        from psycopg.rows import dict_row
+        conn = psycopg.connect(db_url, row_factory=dict_row)
+        return _PgConnectionWrapper(conn)
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     return conn
@@ -26,91 +118,169 @@ def get_db():
 
 def init_db():
     conn = get_db()
-    conn.execute("""
-        CREATE TABLE IF NOT EXISTS users (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            name TEXT NOT NULL,
-            email TEXT UNIQUE NOT NULL,
-            password_hash TEXT NOT NULL,
-            salt TEXT NOT NULL,
-            region TEXT,
-            role TEXT NOT NULL DEFAULT 'farmer',
-            created_at TEXT NOT NULL
-        )
-    """)
-    # Safe migration for existing agrisense.db files created before `role` existed
-    cols = [r["name"] for r in conn.execute("PRAGMA table_info(users)").fetchall()]
-    if "role" not in cols:
-        conn.execute("ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'farmer'")
+    if is_postgres():
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS users (
+                id SERIAL PRIMARY KEY,
+                name TEXT NOT NULL,
+                email TEXT UNIQUE NOT NULL,
+                password_hash TEXT NOT NULL,
+                salt TEXT NOT NULL,
+                region TEXT,
+                role TEXT NOT NULL DEFAULT 'farmer',
+                created_at TEXT NOT NULL
+            )
+        """)
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS mandi_rates (
+                id SERIAL PRIMARY KEY,
+                crop TEXT NOT NULL,
+                crop_name TEXT NOT NULL,
+                variety TEXT,
+                state TEXT NOT NULL DEFAULT 'Maharashtra',
+                district TEXT NOT NULL,
+                market TEXT NOT NULL,
+                min_price DOUBLE PRECISION NOT NULL,
+                max_price DOUBLE PRECISION NOT NULL,
+                modal_price DOUBLE PRECISION NOT NULL,
+                unit TEXT NOT NULL DEFAULT '₹/Quintal',
+                market_date TEXT NOT NULL,
+                source TEXT NOT NULL,
+                verified INTEGER NOT NULL DEFAULT 0,
+                updated_by INTEGER REFERENCES users (id),
+                updated_by_name TEXT,
+                updated_at TEXT NOT NULL
+            )
+        """)
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS mandi_audit_log (
+                id SERIAL PRIMARY KEY,
+                mandi_rate_id INTEGER,
+                action TEXT NOT NULL,
+                crop TEXT NOT NULL,
+                market TEXT NOT NULL,
+                district TEXT NOT NULL,
+                details TEXT,
+                changed_by INTEGER,
+                changed_by_name TEXT,
+                changed_at TEXT NOT NULL
+            )
+        """)
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS admin_permissions (
+                id SERIAL PRIMARY KEY,
+                user_id INTEGER NOT NULL REFERENCES users (id),
+                district TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                UNIQUE(user_id, district)
+            )
+        """)
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS predictions (
+                id SERIAL PRIMARY KEY,
+                user_id INTEGER NOT NULL REFERENCES users (id),
+                module TEXT NOT NULL,
+                summary TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            )
+        """)
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS expenses (
+                id SERIAL PRIMARY KEY,
+                user_id INTEGER NOT NULL REFERENCES users (id),
+                category TEXT NOT NULL,
+                amount DOUBLE PRECISION NOT NULL,
+                note TEXT,
+                date TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            )
+        """)
+    else:
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS users (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                email TEXT UNIQUE NOT NULL,
+                password_hash TEXT NOT NULL,
+                salt TEXT NOT NULL,
+                region TEXT,
+                role TEXT NOT NULL DEFAULT 'farmer',
+                created_at TEXT NOT NULL
+            )
+        """)
+        # Safe migration for existing agrisense.db files created before `role` existed
+        cols = [r["name"] for r in conn.execute("PRAGMA table_info(users)").fetchall()]
+        if "role" not in cols:
+            conn.execute("ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'farmer'")
 
-    conn.execute("""
-        CREATE TABLE IF NOT EXISTS mandi_rates (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            crop TEXT NOT NULL,
-            crop_name TEXT NOT NULL,
-            variety TEXT,
-            state TEXT NOT NULL DEFAULT 'Maharashtra',
-            district TEXT NOT NULL,
-            market TEXT NOT NULL,
-            min_price REAL NOT NULL,
-            max_price REAL NOT NULL,
-            modal_price REAL NOT NULL,
-            unit TEXT NOT NULL DEFAULT '₹/Quintal',
-            market_date TEXT NOT NULL,
-            source TEXT NOT NULL,
-            verified INTEGER NOT NULL DEFAULT 0,
-            updated_by INTEGER,
-            updated_by_name TEXT,
-            updated_at TEXT NOT NULL,
-            FOREIGN KEY (updated_by) REFERENCES users (id)
-        )
-    """)
-    conn.execute("""
-        CREATE TABLE IF NOT EXISTS mandi_audit_log (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            mandi_rate_id INTEGER,
-            action TEXT NOT NULL,
-            crop TEXT NOT NULL,
-            market TEXT NOT NULL,
-            district TEXT NOT NULL,
-            details TEXT,
-            changed_by INTEGER,
-            changed_by_name TEXT,
-            changed_at TEXT NOT NULL
-        )
-    """)
-    conn.execute("""
-        CREATE TABLE IF NOT EXISTS admin_permissions (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            user_id INTEGER NOT NULL,
-            district TEXT NOT NULL,
-            created_at TEXT NOT NULL,
-            UNIQUE(user_id, district),
-            FOREIGN KEY (user_id) REFERENCES users (id)
-        )
-    """)
-    conn.execute("""
-        CREATE TABLE IF NOT EXISTS predictions (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            user_id INTEGER NOT NULL,
-            module TEXT NOT NULL,
-            summary TEXT NOT NULL,
-            created_at TEXT NOT NULL,
-            FOREIGN KEY (user_id) REFERENCES users (id)
-        )
-    """)
-    conn.execute("""
-        CREATE TABLE IF NOT EXISTS expenses (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            user_id INTEGER NOT NULL,
-            category TEXT NOT NULL,
-            amount REAL NOT NULL,
-            note TEXT,
-            date TEXT NOT NULL,
-            created_at TEXT NOT NULL,
-            FOREIGN KEY (user_id) REFERENCES users (id)
-        )
-    """)
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS mandi_rates (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                crop TEXT NOT NULL,
+                crop_name TEXT NOT NULL,
+                variety TEXT,
+                state TEXT NOT NULL DEFAULT 'Maharashtra',
+                district TEXT NOT NULL,
+                market TEXT NOT NULL,
+                min_price REAL NOT NULL,
+                max_price REAL NOT NULL,
+                modal_price REAL NOT NULL,
+                unit TEXT NOT NULL DEFAULT '₹/Quintal',
+                market_date TEXT NOT NULL,
+                source TEXT NOT NULL,
+                verified INTEGER NOT NULL DEFAULT 0,
+                updated_by INTEGER,
+                updated_by_name TEXT,
+                updated_at TEXT NOT NULL,
+                FOREIGN KEY (updated_by) REFERENCES users (id)
+            )
+        """)
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS mandi_audit_log (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                mandi_rate_id INTEGER,
+                action TEXT NOT NULL,
+                crop TEXT NOT NULL,
+                market TEXT NOT NULL,
+                district TEXT NOT NULL,
+                details TEXT,
+                changed_by INTEGER,
+                changed_by_name TEXT,
+                changed_at TEXT NOT NULL
+            )
+        """)
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS admin_permissions (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                district TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                UNIQUE(user_id, district),
+                FOREIGN KEY (user_id) REFERENCES users (id)
+            )
+        """)
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS predictions (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                module TEXT NOT NULL,
+                summary TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                FOREIGN KEY (user_id) REFERENCES users (id)
+            )
+        """)
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS expenses (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                category TEXT NOT NULL,
+                amount REAL NOT NULL,
+                note TEXT,
+                date TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                FOREIGN KEY (user_id) REFERENCES users (id)
+            )
+        """)
     conn.commit()
     conn.close()
 
@@ -448,19 +618,34 @@ def get_db_storage_status(assigned_districts: list[str] | None = None) -> dict:
     else:
         users_count = preds_count = ocr_count = exp_count = mandi_count = audit_count = 0
 
-    conn.close()
-    file_size = os.path.getsize(DB_PATH) if os.path.isfile(DB_PATH) else 0
-    custom_mount = bool(os.getenv("AGRISENSE_DB_PATH", "").strip())
-
-    return {
-        "engine": "SQLite",
-        "db_path": DB_PATH,
-        "persistent_mount": custom_mount,
-        "persistence_note": (
+    pg_mode = is_postgres()
+    if pg_mode:
+        size_row = conn.execute("SELECT pg_database_size(current_database()) AS sz").fetchone()
+        file_size = int(size_row["sz"]) if size_row else 0
+        parsed_host = urlparse(_get_database_url()).hostname or "supabase-postgres"
+        engine_label = "Supabase PostgreSQL"
+        db_location = f"{parsed_host}/postgres"
+        persistent_flag = True
+        note_text = "Connected to persistent Supabase PostgreSQL cloud database (survives Render redeployments)."
+    else:
+        file_size = os.path.getsize(DB_PATH) if os.path.isfile(DB_PATH) else 0
+        custom_mount = bool(os.getenv("AGRISENSE_DB_PATH", "").strip())
+        engine_label = "SQLite"
+        db_location = DB_PATH
+        persistent_flag = custom_mount
+        note_text = (
             "Mounted via AGRISENSE_DB_PATH persistent storage."
             if custom_mount
-            else "Using container-local backend/agrisense.db (ephemeral on Render free tier unless a Persistent Disk is mounted)."
-        ),
+            else "Using container-local backend/agrisense.db (set DATABASE_URL for Supabase PostgreSQL)."
+        )
+
+    conn.close()
+
+    return {
+        "engine": engine_label,
+        "db_path": db_location,
+        "persistent_mount": persistent_flag,
+        "persistence_note": note_text,
         "file_size_bytes": file_size,
         "counts": {
             "users": users_count,

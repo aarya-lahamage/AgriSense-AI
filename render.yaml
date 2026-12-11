@@ -14,4 +14,6 @@ services:
         sync: false          # Set manually if you have one
       - key: ALLOWED_ORIGINS
         value: https://agrisense-ai.vercel.app
+      - key: DATABASE_URL
+        sync: false          # Set Supabase PostgreSQL URI manually in Render dashboard
     healthCheckPath: /health
