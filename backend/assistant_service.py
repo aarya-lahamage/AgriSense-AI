@@ -71,6 +71,16 @@ NAVIGATION_INTENTS = [
         "suggestion": {"label": "Open Growth Stage Tracker", "path": "/growth-tracker"},
     },
     {
+        "keywords": ["storage", "godown", "warehouse", "spoilage", "kanda chawl", "hold or sell", "sell now", "moisture"],
+        "reply": "Analyze post-harvest spoilage risk, safe storage days, and Sell-Now vs. Hold-30/60-days profit on the Storage Advisor page.",
+        "suggestion": {"label": "Open Storage Advisor", "path": "/storage-advisor"},
+    },
+    {
+        "keywords": ["carbon", "credit", "tco2e", "stubble", "no-till", "sustainability", "organic carbon", "soc"],
+        "reply": "Calculate annual tCO2e carbon sequestration, 5-year Soil Organic Carbon (SOC) recovery, and estimated Carbon Credit earnings on the Carbon Credits page.",
+        "suggestion": {"label": "Open Carbon Credits Studio", "path": "/carbon-credits"},
+    },
+    {
         "keywords": ["mandi", "bhav", "bhaav", "rate", "apmc", "market", "bazaar", "price", "kahan bechun"],
         "reply": "Compare live Maharashtra APMC mandi rates, Government MSP benchmarks, and top paying market hubs on the Mandi Rates page.",
         "suggestion": {"label": "View Live Mandi Rates", "path": "/mandi-rates"},

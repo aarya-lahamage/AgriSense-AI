@@ -28,7 +28,9 @@ import {
   Scale,
   Clock,
   FileText,
-  ShieldCheck
+  ShieldCheck,
+  Warehouse,
+  Leaf
 } from 'lucide-react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { LocationProvider, useFarmLocation } from './context/LocationContext';
@@ -60,6 +62,8 @@ import GrowthTracker from './pages/GrowthTracker';
 import AdminMandi from './pages/AdminMandi';
 import AdminLogin from './pages/AdminLogin';
 import NotFound from './pages/NotFound';
+import StorageAdvisor from './pages/StorageAdvisor';
+import CarbonCredits from './pages/CarbonCredits';
 
 function AdminRoute({ children }) {
   const { user, loading } = useAuth();
@@ -115,19 +119,21 @@ const navSections = [
     icon: FlaskConical,
     label: 'Soil & Nutrition',
     path: '/fertilizer-treatment',
-    routes: ['/fertilizer-treatment', '/soil-card-ocr'],
+    routes: ['/fertilizer-treatment', '/soil-card-ocr', '/carbon-credits'],
     tabs: [
       { icon: FlaskConical, label: 'Fertilizer', path: '/fertilizer-treatment' },
       { icon: FileText, label: 'Soil Health Card', path: '/soil-card-ocr' },
+      { icon: Leaf, label: 'Carbon Credits', path: '/carbon-credits' },
     ],
   },
   {
     icon: Store,
     label: 'Market & Finance',
     path: '/mandi-rates',
-    routes: ['/mandi-rates', '/yield-profit', '/expenses', '/farm-budget', '/farm-report'],
+    routes: ['/mandi-rates', '/storage-advisor', '/yield-profit', '/expenses', '/farm-budget', '/farm-report'],
     tabs: [
       { icon: Store, label: 'Mandi Rates', path: '/mandi-rates' },
+      { icon: Warehouse, label: 'Storage Advisor', path: '/storage-advisor' },
       { icon: TrendingUp, label: 'Yield & Profit', path: '/yield-profit' },
       { icon: IndianRupee, label: 'Expenses', path: '/expenses' },
       { icon: Calculator, label: 'Farm Budget', path: '/farm-budget' },
@@ -346,6 +352,10 @@ function TopHeaderNav() {
       navigate('/yield-profit');
     } else if (query.includes('mandi') || query.includes('price') || query.includes('rate')) {
       navigate('/mandi-rates');
+    } else if (query.includes('storage') || query.includes('godown') || query.includes('spoil') || query.includes('hold')) {
+      navigate('/storage-advisor');
+    } else if (query.includes('carbon') || query.includes('credit') || query.includes('sustain') || query.includes('soc')) {
+      navigate('/carbon-credits');
     } else if (query.includes('soil') || query.includes('card') || query.includes('ocr')) {
       navigate('/soil-card-ocr');
     } else if (query.includes('budget') || query.includes('cost')) {
@@ -518,6 +528,8 @@ function ProtectedLayout() {
             <Route path="/farm-report" element={<FarmReport />} />
             <Route path="/government-schemes" element={<GovernmentSchemes />} />
             <Route path="/mandi-rates" element={<MandiRates />} />
+            <Route path="/storage-advisor" element={<StorageAdvisor />} />
+            <Route path="/carbon-credits" element={<CarbonCredits />} />
             <Route path="/pest-radar" element={<PestRadar />} />
             <Route path="/crop-compare" element={<CropCompare />} />
             <Route path="/growth-tracker" element={<GrowthTracker />} />
