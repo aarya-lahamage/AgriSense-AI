@@ -14,9 +14,10 @@ import os
 import io
 import json
 import base64
+import hashlib
 import platform
 import requests
-from PIL import Image, ImageOps
+from PIL import Image, ImageOps, ImageStat
 
 # ── Check available local engines ─────────────────────────────────
 _WINRT_OCR_AVAILABLE = False
@@ -55,6 +56,21 @@ except Exception:
 
 # ── Image Preprocessing ─────────────────────────────────────────
 
+def _validate_image_quality(img: Image.Image) -> None:
+    """Reject blank, solid-color, or impossibly tiny images before running OCR."""
+    w, h = img.size
+    if w < 100 or h < 100:
+        raise ValueError(
+            f"Image resolution is too small ({w}x{h}px). Please upload a clear photo of your Soil Health Card."
+        )
+    gray = img.convert("L")
+    stddev = ImageStat.Stat(gray).stddev[0]
+    if stddev < 4.0:
+        raise ValueError(
+            "Uploaded image appears blank or lacks readable contrast. Please upload a clear Soil Health Card photo."
+        )
+
+
 def _preprocess_image(img: Image.Image) -> Image.Image:
     """Correct orientation and scale for maximum OCR accuracy."""
     try:
@@ -64,6 +80,8 @@ def _preprocess_image(img: Image.Image) -> Image.Image:
 
     if img.mode != "RGB":
         img = img.convert("RGB")
+
+    _validate_image_quality(img)
 
     w, h = img.size
     if max(w, h) < 1800:
@@ -115,21 +133,31 @@ def _run_gemini_vision_ocr(img: Image.Image) -> dict:
 
     prompt = (
         "You are an expert Indian Government Soil Health Card OCR parser. "
-        "Analyze this soil card document (English, Hindi, or Marathi) and extract the numerical test results for these 12 soil parameters:\n"
-        "- pH\n"
-        "- EC (Electrical Conductivity in dS/m)\n"
-        "- OC (Organic Carbon in %)\n"
-        "- N (Available Nitrogen in kg/ha)\n"
-        "- P (Available Phosphorus in kg/ha)\n"
-        "- K (Available Potassium in kg/ha)\n"
-        "- S (Available Sulphur in ppm)\n"
-        "- Zn (Available Zinc in ppm)\n"
-        "- B (Available Boron in ppm)\n"
-        "- Fe (Available Iron in ppm)\n"
-        "- Mn (Available Manganese in ppm)\n"
-        "- Cu (Available Copper in ppm)\n\n"
-        "Return ONLY a valid JSON object with keys: \"raw_text\" (concise transcription of the soil test table) "
-        "and \"extracted\" (object with keys pH, EC, OC, N, P, K, S, Zn, B, Fe, Mn, Cu mapped to float numbers or null)."
+        "Carefully inspect ONLY this uploaded image independently.\n"
+        "1. Determine `is_soil_card`: true ONLY if the image is a Soil Health Card, soil test report, or soil nutrient table; "
+        "false if it is an unrelated photo (selfie, landscape, crop leaf, animal, receipt, blank page, etc.).\n"
+        "2. Determine `is_readable`: true if the text and numbers are legible.\n"
+        "3. Transcribe the visible text into `raw_text`.\n"
+        "4. For each of these 12 soil parameters (pH, EC, OC, N, P, K, S, Zn, B, Fe, Mn, Cu), "
+        "extract ONLY values explicitly printed in THIS image:\n"
+        "   - pH\n"
+        "   - EC (dS/m)\n"
+        "   - OC (Organic Carbon in %)\n"
+        "   - N (Available Nitrogen in kg/ha)\n"
+        "   - P (Available Phosphorus in kg/ha)\n"
+        "   - K (Available Potassium in kg/ha)\n"
+        "   - S (Available Sulphur in ppm)\n"
+        "   - Zn (Available Zinc in ppm)\n"
+        "   - B (Available Boron in ppm)\n"
+        "   - Fe (Available Iron in ppm)\n"
+        "   - Mn (Available Manganese in ppm)\n"
+        "   - Cu (Available Copper in ppm)\n\n"
+        "STRICT RULES:\n"
+        "- NEVER guess, fabricate, or fill in typical/default values.\n"
+        "- If a parameter is NOT present or unreadable, set `value`: null, `confidence`: 0.0, `evidence`: null.\n"
+        "- Return ONLY valid JSON with keys: "
+        "`is_soil_card` (bool), `is_readable` (bool), `raw_text` (string), and `extracted` "
+        "(object mapping each of the 12 keys to `{ \"value\": float|null, \"unit\": string, \"confidence\": float (0.0-1.0), \"evidence\": string|null }`)."
     )
 
     payload = {
@@ -147,7 +175,7 @@ def _run_gemini_vision_ocr(img: Image.Image) -> dict:
             }
         ],
         "generationConfig": {
-            "temperature": 0.1,
+            "temperature": 0.0,
             "maxOutputTokens": 2048,
             "responseMimeType": "application/json",
         }
@@ -367,14 +395,51 @@ def extract_soil_params(text: str) -> dict:
     return params
 
 
+_PARAM_BOUNDS = {
+    "pH": (2.0, 12.0),
+    "EC": (0.0, 25.0),
+    "OC": (0.0, 15.0),
+    "N": (0.0, 5000.0),
+    "P": (0.0, 2000.0),
+    "K": (0.0, 5000.0),
+    "S": (0.0, 2000.0),
+    "Zn": (0.0, 500.0),
+    "B": (0.0, 200.0),
+    "Fe": (0.0, 2000.0),
+    "Mn": (0.0, 1000.0),
+    "Cu": (0.0, 500.0),
+}
+
+
+def _in_bounds(key: str, val: float) -> bool:
+    low, high = _PARAM_BOUNDS.get(key, (0.0, 10000.0))
+    return low <= val <= high
+
+
+def _find_evidence_line(raw_text: str, key: str, val: float) -> str | None:
+    if not raw_text:
+        return None
+    val_str = str(val).rstrip("0").rstrip(".") if "." in str(val) else str(val)
+    for line in raw_text.splitlines():
+        if val_str in line or f"{val:.2f}" in line or f"{val:.1f}" in line:
+            return line.strip()[:140]
+    return None
+
+
 def ocr_soil_card(image_file) -> dict:
     """
-    Run OCR on an uploaded image file and extract all 12 soil parameters.
-    Prioritizes Gemini Vision API (works on all cloud servers without Tesseract),
-    and falls back to Windows Media OCR or Tesseract if local.
+    Run OCR on an uploaded image file independently and extract all 12 soil parameters.
+    Never reuses previous results or guesses missing values.
     """
+    if hasattr(image_file, "seek"):
+        image_file.seek(0)
+    raw_bytes = image_file.read()
+    if not raw_bytes:
+        raise ValueError("Uploaded image file is empty.")
+    image_sha256 = hashlib.sha256(raw_bytes).hexdigest()[:12]
+
     try:
-        img = Image.open(image_file)
+        img = Image.open(io.BytesIO(raw_bytes))
     except Exception as img_err:
         raise ValueError(f"Unsupported or corrupted image file: {img_err}")
 
@@ -382,6 +447,7 @@ def ocr_soil_card(image_file) -> dict:
 
     raw_text = ""
     extracted = {}
+    field_meta = {}
     cloud_error = None
 
     # 1. Primary Cloud Engine: Gemini Vision
@@ -389,19 +455,60 @@ def ocr_soil_card(image_file) -> dict:
     if api_key:
         try:
             cloud_res = _run_gemini_vision_ocr(img)
-            raw_text = cloud_res.get("raw_text", "")
+            if cloud_res.get("is_soil_card") is False:
+                raise ValueError(
+                    "Uploaded image does not appear to be a Soil Health Card or soil test report. Please upload a valid Soil Health Card image."
+                )
+            if cloud_res.get("is_readable") is False:
+                raise ValueError(
+                    "Uploaded Soil Health Card image is too blurry or unreadable. Please upload a clearer photo."
+                )
+
+            raw_text = (cloud_res.get("raw_text") or "").strip()
             raw_extracted = cloud_res.get("extracted") or {}
-            for k, v in raw_extracted.items():
-                if v is not None:
-                    val = _clean_val(v)
-                    if val is not None:
+
+            for k, item in raw_extracted.items():
+                if k not in _PARAM_BOUNDS:
+                    continue
+                if isinstance(item, dict):
+                    val = _clean_val(item.get("value"))
+                    unit = (item.get("unit") or _UNIT_MAP.get(k, "")).strip()
+                    conf = item.get("confidence")
+                    evidence = (item.get("evidence") or "").strip() or None
+                else:
+                    val = _clean_val(item)
+                    unit = _UNIT_MAP.get(k, "")
+                    conf = 0.85 if val is not None else 0.0
+                    evidence = _find_evidence_line(raw_text, k, val) if val is not None else None
+
+                if val is not None and _in_bounds(k, val):
+                    # Require evidence or presence in raw_text so ungrounded guesses are rejected
+                    if not evidence and raw_text:
+                        evidence = _find_evidence_line(raw_text, k, val)
+                    if evidence or not raw_text:
                         extracted[k] = val
-            # Fill any remaining parameters via regex if raw_text was returned
+                        conf_num = round(max(0.0, min(1.0, float(conf))) if isinstance(conf, (int, float)) else 0.85, 2)
+                        field_meta[k] = {
+                            "unit": unit,
+                            "confidence": conf_num,
+                            "evidence": evidence,
+                        }
+
+            # Fill any remaining parameters via regex only if clearly present in raw_text
             if raw_text:
                 regex_params = extract_soil_params(raw_text)
                 for k, v in regex_params.items():
-                    if k not in extracted and v is not None:
-                        extracted[k] = v
+                    if k not in extracted and v is not None and _in_bounds(k, v):
+                        ev = _find_evidence_line(raw_text, k, v)
+                        if ev:
+                            extracted[k] = v
+                            field_meta[k] = {
+                                "unit": _UNIT_MAP.get(k, ""),
+                                "confidence": 0.75,
+                                "evidence": ev,
+                            }
+        except ValueError:
+            raise
         except Exception as e:
             cloud_error = str(e)
             print(f"[ocr_service] Cloud Vision attempt error: {e}")
@@ -410,10 +517,26 @@ def ocr_soil_card(image_file) -> dict:
     if not extracted:
         if _WINRT_OCR_AVAILABLE:
             raw_text = _run_windows_media_ocr(img)
-            extracted = extract_soil_params(raw_text)
+            local_params = extract_soil_params(raw_text)
+            for k, v in local_params.items():
+                if v is not None and _in_bounds(k, v):
+                    extracted[k] = v
+                    field_meta[k] = {
+                        "unit": _UNIT_MAP.get(k, ""),
+                        "confidence": 0.75,
+                        "evidence": _find_evidence_line(raw_text, k, v),
+                    }
         elif _TESSERACT_AVAILABLE:
             raw_text = _run_tesseract(img)
-            extracted = extract_soil_params(raw_text)
+            local_params = extract_soil_params(raw_text)
+            for k, v in local_params.items():
+                if v is not None and _in_bounds(k, v):
+                    extracted[k] = v
+                    field_meta[k] = {
+                        "unit": _UNIT_MAP.get(k, ""),
+                        "confidence": 0.70,
+                        "evidence": _find_evidence_line(raw_text, k, v),
+                    }
         elif not raw_text:
             if not api_key:
                 raise RuntimeError(
@@ -423,18 +546,30 @@ def ocr_soil_card(image_file) -> dict:
                 f"OCR processing failed: Gemini Vision could not read this image ({cloud_error or 'no text detected'})."
             )
 
-    # Build structured parameters list
+    if not extracted:
+        raise ValueError(
+            "No readable soil parameters (pH, EC, OC, N, P, K, etc.) were detected in this image. Please upload a clearer Soil Health Card."
+        )
+
+    # Build structured parameters list with per-field confidence and evidence
     parameters = []
+    flat_values = {}
     for key in ["pH", "EC", "OC", "N", "P", "K", "S", "Zn", "B", "Fe", "Mn", "Cu"]:
+        val = extracted.get(key)
+        meta = field_meta.get(key, {})
+        flat_values[key] = val
         parameters.append({
             "key": key,
             "name": _PARAM_LABELS[key],
-            "value": extracted.get(key),
-            "unit": _UNIT_MAP.get(key, ""),
+            "value": val,
+            "unit": meta.get("unit", _UNIT_MAP.get(key, "")),
+            "confidence": meta.get("confidence", 0.0) if val is not None else 0.0,
+            "evidence": meta.get("evidence") if val is not None else None,
         })
 
     return {
-        "raw_text": raw_text or "Processed via Intelligent Vision Parser",
+        "image_sha256": image_sha256,
+        "raw_text": raw_text,
         "parameters": parameters,
-        **extracted,
+        **flat_values,
     }

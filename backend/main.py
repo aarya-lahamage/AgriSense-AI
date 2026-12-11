@@ -994,7 +994,7 @@ except ImportError:
 
 
 @app.post("/ocr/soil-card")
-async def ocr_soil_card(file: UploadFile = File(...)):
+async def ocr_soil_card(file: UploadFile = File(...), current_user: Optional[dict] = Depends(get_current_user_optional)):
     if not _OCR_AVAILABLE:
         raise HTTPException(
             status_code=503,
@@ -1008,6 +1008,14 @@ async def ocr_soil_card(file: UploadFile = File(...)):
     try:
         import io
         result = ocr_service.ocr_soil_card(io.BytesIO(content))
+        if current_user:
+            detected_parts = [
+                f"{p['key']}={p['value']}{' ' + p['unit'] if p['unit'] else ''}"
+                for p in result.get("parameters", [])
+                if p.get("value") is not None
+            ]
+            summary = f"Soil Card OCR ({result.get('image_sha256', '')}): " + (", ".join(detected_parts[:6]) if detected_parts else "No values")
+            auth_service.save_prediction(current_user["id"], "soil_ocr", summary)
         return result
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
@@ -1303,6 +1311,39 @@ def admin_delete_mandi_rate(rate_id: int, admin_user: dict = Depends(require_adm
 @app.get("/admin/mandi-audit")
 def admin_mandi_audit(admin_user: dict = Depends(require_admin)):
     return {"audit": mandi_service.list_mandi_audit_log(assigned_districts=admin_user.get("assigned_districts", []))}
+
+
+# ── Read-Only Admin Database Viewer (Teacher Demonstration) ──────────────────
+
+@app.get("/admin/db/overview")
+def admin_db_overview(admin_user: dict = Depends(require_admin)):
+    """Return SQLite storage path, persistence status, and RBAC-scoped table counts."""
+    return auth_service.get_db_storage_status(assigned_districts=admin_user.get("assigned_districts", []))
+
+
+@app.get("/admin/db/records")
+def admin_db_records(
+    table: str = "users",
+    search: str = "",
+    district: str = "",
+    module: str = "",
+    page: int = 1,
+    limit: int = 20,
+    admin_user: dict = Depends(require_admin),
+):
+    """Read-only, RBAC-scoped database records viewer (no secrets/hashes/tokens)."""
+    try:
+        return auth_service.query_admin_db_records(
+            table=table,
+            assigned_districts=admin_user.get("assigned_districts", []),
+            search=search,
+            district_filter=district,
+            module_filter=module,
+            page=page,
+            limit=limit,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
 
 # ── Post-Harvest Storage, Spoilage Risk & Sell-vs-Hold Arbitrage ─────────────

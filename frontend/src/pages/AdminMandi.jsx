@@ -12,8 +12,10 @@ import {
   AlertTriangle,
   LogOut,
   MapPin,
+  Database,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import AdminDbViewer from '../components/AdminDbViewer';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000';
 
@@ -78,6 +80,7 @@ export default function AdminMandi() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [editingId, setEditingId] = useState(null);
+  const [activeTab, setActiveTab] = useState('mandi');
   const [form, setForm] = useState(() => buildInitialForm(authorizedDistricts[0] || ''));
 
   useEffect(() => {
@@ -251,6 +254,38 @@ export default function AdminMandi() {
       </header>
 
       <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6 agri-animate-fade-in">
+        {/* Admin Portal Section Tabs */}
+        <div className="flex flex-wrap items-center gap-2 bg-white border border-[#E2EAE0] p-1.5 rounded-2xl w-fit shadow-2xs">
+          <button
+            type="button"
+            onClick={() => setActiveTab('mandi')}
+            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold transition cursor-pointer ${
+              activeTab === 'mandi'
+                ? 'bg-[#1B4332] text-white shadow-xs'
+                : 'text-[#4A6150] hover:text-[#14331B] hover:bg-[#F5F8F3]'
+            }`}
+          >
+            <Store size={14} />
+            <span>Mandi Management</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('database')}
+            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold transition cursor-pointer ${
+              activeTab === 'database'
+                ? 'bg-[#1B4332] text-white shadow-xs'
+                : 'text-[#4A6150] hover:text-[#14331B] hover:bg-[#F5F8F3]'
+            }`}
+          >
+            <Database size={14} />
+            <span>Database Records</span>
+          </button>
+        </div>
+
+        {activeTab === 'database' ? (
+          <AdminDbViewer authorizedDistricts={authorizedDistricts} />
+        ) : (
+          <>
         {/* Banner & Authorized Location Selector */}
         <div className="agri-hero-banner rounded-3xl text-white p-6 sm:p-7">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -618,6 +653,8 @@ export default function AdminMandi() {
             </div>
           )}
         </div>
+          </>
+        )}
       </main>
     </div>
   );

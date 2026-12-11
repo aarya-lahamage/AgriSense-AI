@@ -187,6 +187,8 @@ export default function SoilCardOCR() {
                       <th className="text-left px-4 py-2.5 text-[10px] font-bold uppercase tracking-wider text-[#647868]">{t.soilCardOcrPage.colParam}</th>
                       <th className="text-right px-4 py-2.5 text-[10px] font-bold uppercase tracking-wider text-[#647868]">{t.soilCardOcrPage.colValue}</th>
                       <th className="text-left px-4 py-2.5 text-[10px] font-bold uppercase tracking-wider text-[#647868]">{t.soilCardOcrPage.colUnit}</th>
+                      <th className="text-center px-3 py-2.5 text-[10px] font-bold uppercase tracking-wider text-[#647868]">Confidence</th>
+                      <th className="text-left px-4 py-2.5 text-[10px] font-bold uppercase tracking-wider text-[#647868]">OCR Evidence</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -200,10 +202,22 @@ export default function SoilCardOCR() {
                           {p.value !== null && p.value !== undefined ? (
                             <AnimatedCounter value={p.value} decimals={p.value % 1 !== 0 ? 2 : 0} duration={800} />
                           ) : (
-                            <span className="text-[#647868] font-sans text-[10px]">{t.soilCardOcrPage.notDetected}</span>
+                            <span className="text-[#647868] font-sans text-[10px]">Not detected</span>
                           )}
                         </td>
                         <td className="px-4 py-2.5 text-[#647868]">{p.unit}</td>
+                        <td className="px-3 py-2.5 text-center">
+                          {p.value !== null && p.value !== undefined ? (
+                            <span className="inline-block px-2 py-0.5 rounded-full bg-[#E6F4EA] text-[#1B4332] text-[10px] font-semibold">
+                              {Math.round((p.confidence ?? 0.85) * 100)}%
+                            </span>
+                          ) : (
+                            <span className="text-[#94A398] text-[10px]">—</span>
+                          )}
+                        </td>
+                        <td className="px-4 py-2.5 text-[11px] text-[#5A6F5E] max-w-[200px] truncate" title={p.evidence || ''}>
+                          {p.evidence || '—'}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -231,6 +245,17 @@ export default function SoilCardOCR() {
                   </div>
                 ))}
               </div>
+            )}
+
+            {result.raw_text && (
+              <details className="rounded-xl border border-[#E2EAE0] bg-[#FAF9F5] p-3 text-xs text-[#4A5D50]">
+                <summary className="cursor-pointer font-semibold text-[#14331B]">
+                  Original OCR Text &amp; Verification (ID: {result.image_sha256 || 'n/a'})
+                </summary>
+                <pre className="mt-2 whitespace-pre-wrap font-mono text-[11px] text-[#3B4E40] max-h-40 overflow-y-auto">
+                  {result.raw_text}
+                </pre>
+              </details>
             )}
 
             <button

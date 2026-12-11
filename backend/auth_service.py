@@ -11,7 +11,11 @@ SECRET_KEY = os.getenv("SECRET_KEY", "fallback-dev-key")
 ALGORITHM = "HS256"
 TOKEN_EXPIRE_DAYS = 7
 
-DB_PATH = os.path.join(os.path.dirname(__file__), "agrisense.db")
+_DEFAULT_DB_PATH = os.path.join(os.path.dirname(__file__), "agrisense.db")
+DB_PATH = os.getenv("AGRISENSE_DB_PATH", "").strip() or _DEFAULT_DB_PATH
+_db_parent = os.path.dirname(os.path.abspath(DB_PATH))
+if _db_parent:
+    os.makedirs(_db_parent, exist_ok=True)
 
 
 def get_db():
@@ -109,6 +113,20 @@ def init_db():
     """)
     conn.commit()
     conn.close()
+
+    # Optional non-wildcard startup admin bootstrap when configured via Render env vars
+    env_admin_email = os.getenv("ADMIN_EMAIL", "").strip()
+    env_admin_password = os.getenv("ADMIN_PASSWORD", "").strip()
+    if env_admin_email and len(env_admin_password) >= 8:
+        env_admin_name = os.getenv("ADMIN_NAME", "Pune APMC Admin").strip() or "Pune APMC Admin"
+        raw_districts = os.getenv("ADMIN_DISTRICTS", "Pune").strip() or "Pune"
+        districts = [d.strip() for d in raw_districts.split(",") if d.strip() and d.strip() != "*"]
+        if not districts:
+            districts = ["Pune"]
+        try:
+            ensure_admin_user(env_admin_email, env_admin_password, name=env_admin_name, districts=districts)
+        except Exception as _adm_err:
+            print(f"[auth_service] Startup admin bootstrap warning: {_adm_err}")
 
 
 def hash_password(password, salt=None):
@@ -388,3 +406,218 @@ def delete_expense(user_id, expense_id):
     conn.commit()
     conn.close()
     return True
+
+
+# ── Read-Only Admin Database Viewer (Secrets Stripped, RBAC Scoped) ───────────
+
+def get_db_storage_status(assigned_districts: list[str] | None = None) -> dict:
+    """Return non-sensitive SQLite storage metadata and table counts."""
+    conn = get_db()
+    is_wildcard = bool(assigned_districts and "*" in assigned_districts)
+    norm_districts = [d.strip().lower() for d in (assigned_districts or []) if d.strip() and d.strip() != "*"]
+
+    def _count(sql: str, params: tuple = ()) -> int:
+        row = conn.execute(sql, params).fetchone()
+        return int(row[0]) if row else 0
+
+    if is_wildcard:
+        users_count = _count("SELECT COUNT(*) FROM users")
+        preds_count = _count("SELECT COUNT(*) FROM predictions WHERE module != 'soil_ocr'")
+        ocr_count = _count("SELECT COUNT(*) FROM predictions WHERE module = 'soil_ocr'")
+        exp_count = _count("SELECT COUNT(*) FROM expenses")
+        mandi_count = _count("SELECT COUNT(*) FROM mandi_rates")
+        audit_count = _count("SELECT COUNT(*) FROM mandi_audit_log")
+    elif norm_districts:
+        ph = ",".join("?" for _ in norm_districts)
+        t = tuple(norm_districts)
+        users_count = _count(f"SELECT COUNT(*) FROM users WHERE LOWER(COALESCE(region, '')) IN ({ph})", t)
+        preds_count = _count(
+            f"SELECT COUNT(*) FROM predictions p JOIN users u ON p.user_id = u.id WHERE p.module != 'soil_ocr' AND LOWER(COALESCE(u.region, '')) IN ({ph})",
+            t,
+        )
+        ocr_count = _count(
+            f"SELECT COUNT(*) FROM predictions p JOIN users u ON p.user_id = u.id WHERE p.module = 'soil_ocr' AND LOWER(COALESCE(u.region, '')) IN ({ph})",
+            t,
+        )
+        exp_count = _count(
+            f"SELECT COUNT(*) FROM expenses e JOIN users u ON e.user_id = u.id WHERE LOWER(COALESCE(u.region, '')) IN ({ph})",
+            t,
+        )
+        mandi_count = _count(f"SELECT COUNT(*) FROM mandi_rates WHERE LOWER(district) IN ({ph})", t)
+        audit_count = _count(f"SELECT COUNT(*) FROM mandi_audit_log WHERE LOWER(district) IN ({ph})", t)
+    else:
+        users_count = preds_count = ocr_count = exp_count = mandi_count = audit_count = 0
+
+    conn.close()
+    file_size = os.path.getsize(DB_PATH) if os.path.isfile(DB_PATH) else 0
+    custom_mount = bool(os.getenv("AGRISENSE_DB_PATH", "").strip())
+
+    return {
+        "engine": "SQLite",
+        "db_path": DB_PATH,
+        "persistent_mount": custom_mount,
+        "persistence_note": (
+            "Mounted via AGRISENSE_DB_PATH persistent storage."
+            if custom_mount
+            else "Using container-local backend/agrisense.db (ephemeral on Render free tier unless a Persistent Disk is mounted)."
+        ),
+        "file_size_bytes": file_size,
+        "counts": {
+            "users": users_count,
+            "predictions": preds_count,
+            "soil_ocr": ocr_count,
+            "expenses": exp_count,
+            "mandi_rates": mandi_count,
+            "mandi_audit_log": audit_count,
+        },
+    }
+
+
+def query_admin_db_records(
+    table: str,
+    assigned_districts: list[str] | None = None,
+    search: str = "",
+    district_filter: str = "",
+    module_filter: str = "",
+    page: int = 1,
+    limit: int = 20,
+) -> dict:
+    """
+    Read-only, RBAC-scoped query for the Admin Portal Database Records viewer.
+    Never returns password_hash, salt, tokens, or API keys.
+    """
+    allowed_tables = {"users", "predictions", "soil_ocr", "expenses", "mandi_rates", "mandi_audit_log"}
+    if table not in allowed_tables:
+        raise ValueError(f"Unsupported table '{table}'. Allowed: {sorted(allowed_tables)}")
+
+    is_wildcard = bool(assigned_districts and "*" in assigned_districts)
+    norm_districts = [d.strip().lower() for d in (assigned_districts or []) if d.strip() and d.strip() != "*"]
+    if not is_wildcard and not norm_districts:
+        return {"table": table, "columns": [], "rows": [], "total": 0, "page": 1, "limit": limit, "total_pages": 1}
+
+    page = max(1, int(page))
+    limit = max(1, min(100, int(limit)))
+    offset = (page - 1) * limit
+    q = (search or "").strip().lower()
+    d_filt = (district_filter or "").strip().lower()
+    m_filt = (module_filter or "").strip().lower()
+
+    where_clauses: list[str] = []
+    params: list = []
+
+    if table == "users":
+        base_select = "SELECT id, name, email, COALESCE(region, '') AS region, COALESCE(role, 'farmer') AS role, created_at FROM users"
+        columns = ["id", "name", "email", "region", "role", "created_at"]
+        if not is_wildcard:
+            ph = ",".join("?" for _ in norm_districts)
+            where_clauses.append(f"LOWER(COALESCE(region, '')) IN ({ph})")
+            params.extend(norm_districts)
+        if d_filt:
+            where_clauses.append("LOWER(COALESCE(region, '')) = ?")
+            params.append(d_filt)
+        if q:
+            where_clauses.append("(LOWER(name) LIKE ? OR LOWER(email) LIKE ? OR LOWER(COALESCE(region, '')) LIKE ?)")
+            params.extend([f"%{q}%", f"%{q}%", f"%{q}%"])
+        order_by = "ORDER BY id DESC"
+
+    elif table in ("predictions", "soil_ocr"):
+        base_select = (
+            "SELECT p.id, u.name AS user_name, u.email AS user_email, COALESCE(u.region, '') AS region, "
+            "p.module, p.summary, p.created_at "
+            "FROM predictions p JOIN users u ON p.user_id = u.id"
+        )
+        columns = ["id", "user_name", "user_email", "region", "module", "summary", "created_at"]
+        if table == "soil_ocr":
+            where_clauses.append("p.module = 'soil_ocr'")
+        else:
+            where_clauses.append("p.module != 'soil_ocr'")
+            if m_filt:
+                where_clauses.append("LOWER(p.module) = ?")
+                params.append(m_filt)
+        if not is_wildcard:
+            ph = ",".join("?" for _ in norm_districts)
+            where_clauses.append(f"LOWER(COALESCE(u.region, '')) IN ({ph})")
+            params.extend(norm_districts)
+        if d_filt:
+            where_clauses.append("LOWER(COALESCE(u.region, '')) = ?")
+            params.append(d_filt)
+        if q:
+            where_clauses.append("(LOWER(u.name) LIKE ? OR LOWER(u.email) LIKE ? OR LOWER(p.summary) LIKE ? OR LOWER(p.module) LIKE ?)")
+            params.extend([f"%{q}%", f"%{q}%", f"%{q}%", f"%{q}%"])
+        order_by = "ORDER BY p.id DESC"
+
+    elif table == "expenses":
+        base_select = (
+            "SELECT e.id, u.name AS user_name, u.email AS user_email, COALESCE(u.region, '') AS region, "
+            "e.category, e.amount, COALESCE(e.note, '') AS note, e.date, e.created_at "
+            "FROM expenses e JOIN users u ON e.user_id = u.id"
+        )
+        columns = ["id", "user_name", "user_email", "region", "category", "amount", "note", "date", "created_at"]
+        if not is_wildcard:
+            ph = ",".join("?" for _ in norm_districts)
+            where_clauses.append(f"LOWER(COALESCE(u.region, '')) IN ({ph})")
+            params.extend(norm_districts)
+        if d_filt:
+            where_clauses.append("LOWER(COALESCE(u.region, '')) = ?")
+            params.append(d_filt)
+        if q:
+            where_clauses.append("(LOWER(u.name) LIKE ? OR LOWER(e.category) LIKE ? OR LOWER(COALESCE(e.note, '')) LIKE ?)")
+            params.extend([f"%{q}%", f"%{q}%", f"%{q}%"])
+        order_by = "ORDER BY e.id DESC"
+
+    elif table == "mandi_rates":
+        base_select = (
+            "SELECT id, crop, crop_name, COALESCE(variety, '') AS variety, district, market, "
+            "min_price, max_price, modal_price, unit, market_date, source, verified, COALESCE(updated_by_name, '') AS updated_by_name, updated_at "
+            "FROM mandi_rates"
+        )
+        columns = ["id", "crop", "crop_name", "variety", "district", "market", "min_price", "max_price", "modal_price", "unit", "market_date", "source", "verified", "updated_by_name", "updated_at"]
+        if not is_wildcard:
+            ph = ",".join("?" for _ in norm_districts)
+            where_clauses.append(f"LOWER(district) IN ({ph})")
+            params.extend(norm_districts)
+        if d_filt:
+            where_clauses.append("LOWER(district) = ?")
+            params.append(d_filt)
+        if q:
+            where_clauses.append("(LOWER(crop_name) LIKE ? OR LOWER(market) LIKE ? OR LOWER(district) LIKE ?)")
+            params.extend([f"%{q}%", f"%{q}%", f"%{q}%"])
+        order_by = "ORDER BY id DESC"
+
+    else:  # mandi_audit_log
+        base_select = (
+            "SELECT id, mandi_rate_id, action, crop, market, district, COALESCE(details, '') AS details, "
+            "COALESCE(changed_by_name, '') AS changed_by_name, changed_at "
+            "FROM mandi_audit_log"
+        )
+        columns = ["id", "mandi_rate_id", "action", "crop", "market", "district", "details", "changed_by_name", "changed_at"]
+        if not is_wildcard:
+            ph = ",".join("?" for _ in norm_districts)
+            where_clauses.append(f"LOWER(district) IN ({ph})")
+            params.extend(norm_districts)
+        if d_filt:
+            where_clauses.append("LOWER(district) = ?")
+            params.append(d_filt)
+        if q:
+            where_clauses.append("(LOWER(action) LIKE ? OR LOWER(crop) LIKE ? OR LOWER(market) LIKE ? OR LOWER(COALESCE(details, '')) LIKE ?)")
+            params.extend([f"%{q}%", f"%{q}%", f"%{q}%", f"%{q}%"])
+        order_by = "ORDER BY id DESC"
+
+    where_sql = (" WHERE " + " AND ".join(where_clauses)) if where_clauses else ""
+    from_part = base_select[base_select.index(" FROM "):]
+
+    conn = get_db()
+    total = int(conn.execute(f"SELECT COUNT(*){from_part}{where_sql}", tuple(params)).fetchone()[0])
+    rows = conn.execute(f"{base_select}{where_sql} {order_by} LIMIT ? OFFSET ?", tuple(params + [limit, offset])).fetchall()
+    conn.close()
+
+    total_pages = max(1, (total + limit - 1) // limit)
+    return {
+        "table": table,
+        "columns": columns,
+        "rows": [dict(r) for r in rows],
+        "total": total,
+        "page": page,
+        "limit": limit,
+        "total_pages": total_pages,
+    }
