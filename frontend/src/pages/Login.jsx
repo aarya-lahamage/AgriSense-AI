@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Sprout, Mail, Lock, User as UserIcon, MapPin } from 'lucide-react';
+import { Sprout, Mail, Lock, User as UserIcon, MapPin, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import SpotlightCard from '../components/SpotlightCard';
@@ -86,6 +86,26 @@ function Login() {
           borderColor="rgba(45, 106, 79, 0.35)"
           className="p-6 sm:p-7 !bg-white/90 !border-[#CFE0C8] shadow-[0_16px_40px_rgba(20,51,27,0.10)]"
         >
+          {/* Role Switcher: Farmer Login vs Admin Login */}
+          <div className="grid grid-cols-2 gap-1.5 bg-[#E6EFE2] border border-[#C7D9C2] rounded-xl p-1 mb-4">
+            <button
+              type="button"
+              onClick={() => setError('')}
+              className="flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-bold bg-[#1B4332] text-white shadow-sm cursor-pointer"
+            >
+              <Sprout size={14} className="text-[#BEF264]" />
+              <span>Farmer Login</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/admin/login')}
+              className="flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-semibold text-[#3D5A45] hover:text-[#14331B] hover:bg-white/60 transition cursor-pointer"
+            >
+              <ShieldCheck size={14} />
+              <span>Admin Login</span>
+            </button>
+          </div>
+
           <div className="space-y-5">
             <div className="flex bg-[#EEF4EB] border border-[#D2E2CC] rounded-xl p-1">
             <button
