@@ -361,7 +361,35 @@ def resolve_location(lat: float = None, lon: float = None, place: str = None, di
             district_name = _normalize_district(raw_district)
         except Exception as e:
             print(f"[resolve-location] Reverse geocode error: {e}")
-            place_name, district_name = "Current Farm Location", "Maharashtra"
+            place_name, district_name = None, None
+
+        # Fallback 1: BigDataCloud free reverse geocoder (no API key, cloud-friendly)
+        if not place_name or place_name == "Current Farm Location":
+            try:
+                bdc_url = (
+                    f"https://api.bigdatacloud.net/data/reverse-geocode-client"
+                    f"?latitude={lat}&longitude={lon}&localityLanguage=en"
+                )
+                bdc_res = requests.get(bdc_url, timeout=6)
+                if bdc_res.status_code == 200:
+                    bdc = bdc_res.json()
+                    bdc_place = bdc.get("locality") or bdc.get("city") or bdc.get("principalSubdivision")
+                    bdc_district = bdc.get("city") or bdc.get("locality") or bdc_place
+                    if bdc_place:
+                        place_name = bdc_place
+                    if bdc_district:
+                        district_name = _normalize_district(bdc_district)
+            except Exception as bdc_err:
+                print(f"[resolve-location] BigDataCloud fallback error: {bdc_err}")
+
+        # Fallback 2: Nearest Maharashtra city from local catalog
+        if not place_name or place_name == "Current Farm Location":
+            nearest = min(
+                MAHARASHTRA_CITIES,
+                key=lambda c: (c["lat"] - lat) ** 2 + (c["lon"] - lon) ** 2,
+            )
+            place_name = nearest["name"]
+            district_name = _normalize_district(nearest["district"])
 
     zone_id, zone_data = _match_zone(district_name, place_name)
 

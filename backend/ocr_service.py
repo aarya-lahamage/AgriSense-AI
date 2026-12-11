@@ -104,7 +104,7 @@ def _run_gemini_vision_ocr(img: Image.Image) -> dict:
 
     configured_model = os.getenv("GEMINI_MODEL", "").strip()
     candidate_models = []
-    for m in [configured_model, "gemini-2.5-flash", "gemini-2.0-flash", "gemini-flash-lite-latest"]:
+    for m in [configured_model, "gemini-2.5-flash", "gemini-flash-latest", "gemini-flash-lite-latest"]:
         if m and m not in candidate_models:
             candidate_models.append(m)
 

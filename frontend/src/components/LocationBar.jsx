@@ -70,30 +70,12 @@ export default function LocationBar() {
       className="mb-5 flex flex-col gap-3 rounded-2xl border border-[#E2EAE0] bg-white p-3.5 sm:flex-row sm:items-center sm:justify-between shadow-2xs"
       aria-label="Shared farm location"
     >
-      <div className="flex min-w-0 items-start gap-2.5">
-        <div className="w-8 h-8 rounded-xl bg-[#EBF4E7] border border-[#C6DFBF] flex items-center justify-center shrink-0 text-[#1B4332] mt-0.5">
+      <div className="flex min-w-0 items-center gap-2.5">
+        <div className="w-8 h-8 rounded-xl bg-[#EBF4E7] border border-[#C6DFBF] flex items-center justify-center shrink-0 text-[#1B4332]">
           <MapPin size={16} />
         </div>
         <div className="min-w-0">
-          <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-wider text-[#5A6F5E] flex-wrap">
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#22C55E] opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-[#22C55E]"></span>
-            </span>
-            <span>{t.location.currentTitle}</span>
-            <span className="px-1.5 py-0.5 rounded bg-[#E6F4EA] text-[9px] text-[#1E422B] font-bold">
-              {savedLocation.source === 'gps' ? t.location.gpsLabel : t.location.manualLabel}
-              {savedLocation.source === 'gps' && savedLocation.accuracy
-                ? ` ±${savedLocation.accuracy >= 1000 ? `${Math.round(savedLocation.accuracy / 1000)}km` : `${Math.round(savedLocation.accuracy)}m`}`
-                : ''}
-            </span>
-            {savedLocation.lat && savedLocation.lon && (
-              <span className="font-mono text-[#4F6354] hidden md:inline">
-                ({Number(savedLocation.lat).toFixed(4)}°N, {Number(savedLocation.lon).toFixed(4)}°E)
-              </span>
-            )}
-          </div>
-          <div className="mt-0.5 break-words text-sm font-bold text-[#14331B]">
+          <div className="break-words text-sm font-bold text-[#14331B]">
             {savedLocation.name || 'Selected location'}
             {savedLocation.district && savedLocation.district !== savedLocation.name && (
               <span className="text-xs font-normal text-[#5A6F5E] ml-1.5">({savedLocation.district})</span>
