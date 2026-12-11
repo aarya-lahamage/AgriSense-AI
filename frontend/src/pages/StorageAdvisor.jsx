@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
-import { Warehouse, ShieldAlert, TrendingUp, IndianRupee, Thermometer, Droplets, CheckCircle2, AlertTriangle, RefreshCw, Package } from 'lucide-react';
+import { Warehouse, ShieldAlert, Thermometer, Droplets, CheckCircle2, AlertTriangle, RefreshCw, Package } from 'lucide-react';
 import { useFarmLocation } from '../context/LocationContext';
-import SpotlightCard from '../components/SpotlightCard';
 import ShinyText from '../components/ShinyText';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000';
@@ -87,56 +86,58 @@ export default function StorageAdvisor() {
 
   const riskBadgeStyle =
     result?.spoilage_risk_level === 'High'
-      ? 'bg-red-500/20 text-red-300 border-red-500/40'
+      ? 'bg-red-500/20 text-red-200 border-red-400/40'
       : result?.spoilage_risk_level === 'Moderate'
-      ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+      ? 'bg-amber-500/20 text-amber-200 border-amber-400/40'
       : 'bg-[#84CC16]/20 text-[#BEF264] border-[#84CC16]/40';
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-12">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/10 pb-5">
-        <div>
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#84CC16]">
-            <Warehouse size={15} />
-            <span>Post-Harvest Loss Prevention & Market Arbitrage</span>
+    <div className="space-y-6 max-w-6xl mx-auto pb-12">
+      {/* Header Banner */}
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#14331B] via-[#1B4332] to-[#24553F] text-white p-6 sm:p-7 shadow-md border border-[#E2EAE0]">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-[#84CC16]/20 text-[#BEF264] border border-[#84CC16]/30 mb-2">
+              <Warehouse size={13} />
+              <ShinyText text="Post-Harvest Loss Prevention & Market Arbitrage" speed={4} className="text-[11px] font-semibold" />
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-serif font-bold text-white">
+              Smart Grain Storage & Sell-vs-Hold Advisor
+            </h1>
+            <p className="text-xs sm:text-sm text-[#D8F3DC] mt-1 max-w-2xl">
+              Evaluate fungal/sprouting spoilage risk, safe storage duration, and whether selling today or holding in e-NWR/cold storage maximizes net profit.
+            </p>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-serif font-bold text-white mt-1">
-            Smart Grain Storage & Sell-vs-Hold Advisor
-          </h1>
-          <p className="text-xs sm:text-sm text-white/60 mt-1">
-            Evaluate fungal/sprouting spoilage risk, safe storage duration, and whether selling today or holding in e-NWR/cold storage maximizes net profit.
-          </p>
-        </div>
 
-        {savedLocation && (
-          <button
-            type="button"
-            onClick={handleSyncWeather}
-            className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/5 border border-white/10 hover:border-[#84CC16]/40 text-xs text-white/80 hover:text-white transition cursor-pointer self-start md:self-auto"
-          >
-            <RefreshCw size={13} className="text-[#84CC16]" />
-            <span>Sync Local Temp/RH ({savedLocation.name})</span>
-          </button>
-        )}
+          {savedLocation && (
+            <button
+              type="button"
+              onClick={handleSyncWeather}
+              className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/10 border border-white/20 hover:bg-white/20 text-xs text-white font-medium transition cursor-pointer self-start md:self-auto shrink-0"
+            >
+              <RefreshCw size={13} className="text-[#BEF264]" />
+              <span>Sync Local Temp/RH ({savedLocation.name})</span>
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Form Card */}
         <div className="lg:col-span-5">
-          <SpotlightCard className="p-5 sm:p-6 bg-[#0E170D]/90 border border-white/10 rounded-2xl">
-            <h2 className="text-base font-semibold text-white mb-4 flex items-center gap-2">
-              <Package size={18} className="text-[#84CC16]" />
+          <div className="p-5 sm:p-6 bg-white border border-[#E2E8DF] rounded-2xl shadow-xs">
+            <h2 className="text-base font-semibold text-[#14331B] mb-4 flex items-center gap-2">
+              <Package size={18} className="text-[#2F855A]" />
               <span>Harvest Lot & Godown Conditions</span>
             </h2>
 
             <form onSubmit={handleAnalyze} className="space-y-4">
               <div>
-                <label className="block text-xs font-medium text-white/70 mb-1.5">Harvested Commodity</label>
+                <label className="block text-xs font-semibold text-[#3B4E40] mb-1.5">Harvested Commodity</label>
                 <select
                   value={form.crop}
                   onChange={(e) => handleCropChange(e.target.value)}
-                  className="w-full bg-[#142312] border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-[#84CC16]/60"
+                  className="w-full bg-[#FAF9F5] border border-[#D8E2D5] rounded-xl px-3.5 py-2.5 text-xs text-[#14331B] font-medium focus:outline-none focus:border-[#2F855A]"
                 >
                   {crops.map((c) => (
                     <option key={c.key} value={c.key}>
@@ -148,32 +149,32 @@ export default function StorageAdvisor() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-white/70 mb-1.5">Lot Quantity (Quintals)</label>
+                  <label className="block text-xs font-semibold text-[#3B4E40] mb-1.5">Lot Quantity (Quintals)</label>
                   <input
                     type="number"
                     min="1"
                     step="1"
                     value={form.quantity_quintals}
                     onChange={(e) => setForm({ ...form, quantity_quintals: e.target.value })}
-                    className="w-full bg-[#142312] border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#84CC16]/60"
+                    className="w-full bg-[#FAF9F5] border border-[#D8E2D5] rounded-xl px-3 py-2 text-xs text-[#14331B] font-medium focus:outline-none focus:border-[#2F855A]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-white/70 mb-1.5">Today's Mandi Rate (₹/qtl)</label>
+                  <label className="block text-xs font-semibold text-[#3B4E40] mb-1.5">Today's Mandi Rate (₹/qtl)</label>
                   <input
                     type="number"
-                    min="100"
-                    step="50"
+                    min="1"
+                    step="1"
                     value={form.current_price_per_qtl}
                     onChange={(e) => setForm({ ...form, current_price_per_qtl: e.target.value })}
-                    className="w-full bg-[#142312] border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#84CC16]/60"
+                    className="w-full bg-[#FAF9F5] border border-[#D8E2D5] rounded-xl px-3 py-2 text-xs text-[#14331B] font-medium focus:outline-none focus:border-[#2F855A]"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-white/70 mb-1.5">Grain Moisture (%)</label>
+                  <label className="block text-xs font-semibold text-[#3B4E40] mb-1.5">Grain Moisture (%)</label>
                   <input
                     type="number"
                     step="0.5"
@@ -181,15 +182,15 @@ export default function StorageAdvisor() {
                     max="95"
                     value={form.moisture_pct}
                     onChange={(e) => setForm({ ...form, moisture_pct: e.target.value })}
-                    className="w-full bg-[#142312] border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#84CC16]/60"
+                    className="w-full bg-[#FAF9F5] border border-[#D8E2D5] rounded-xl px-3 py-2 text-xs text-[#14331B] font-medium focus:outline-none focus:border-[#2F855A]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-white/70 mb-1.5">Storage Facility</label>
+                  <label className="block text-xs font-semibold text-[#3B4E40] mb-1.5">Storage Facility</label>
                   <select
                     value={form.storage_type}
                     onChange={(e) => setForm({ ...form, storage_type: e.target.value })}
-                    className="w-full bg-[#142312] border border-white/10 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-[#84CC16]/60"
+                    className="w-full bg-[#FAF9F5] border border-[#D8E2D5] rounded-xl px-3 py-2.5 text-xs text-[#14331B] font-medium focus:outline-none focus:border-[#2F855A]"
                   >
                     <option value="ambient">Ambient Farm Shed / Chawl</option>
                     <option value="improved">Improved / PICS / Cold Storage</option>
@@ -199,20 +200,20 @@ export default function StorageAdvisor() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-white/70 mb-1.5 flex items-center gap-1">
-                    <Thermometer size={12} className="text-amber-400" /> Ambient Temp (°C)
+                  <label className="block text-xs font-semibold text-[#3B4E40] mb-1.5 flex items-center gap-1">
+                    <Thermometer size={12} className="text-amber-600" /> Ambient Temp (°C)
                   </label>
                   <input
                     type="number"
                     step="1"
                     value={form.ambient_temp_c}
                     onChange={(e) => setForm({ ...form, ambient_temp_c: e.target.value })}
-                    className="w-full bg-[#142312] border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#84CC16]/60"
+                    className="w-full bg-[#FAF9F5] border border-[#D8E2D5] rounded-xl px-3 py-2 text-xs text-[#14331B] font-medium focus:outline-none focus:border-[#2F855A]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-white/70 mb-1.5 flex items-center gap-1">
-                    <Droplets size={12} className="text-sky-400" /> Relative Humidity (%)
+                  <label className="block text-xs font-semibold text-[#3B4E40] mb-1.5 flex items-center gap-1">
+                    <Droplets size={12} className="text-sky-600" /> Relative Humidity (%)
                   </label>
                   <input
                     type="number"
@@ -221,7 +222,7 @@ export default function StorageAdvisor() {
                     max="100"
                     value={form.ambient_rh_pct}
                     onChange={(e) => setForm({ ...form, ambient_rh_pct: e.target.value })}
-                    className="w-full bg-[#142312] border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#84CC16]/60"
+                    className="w-full bg-[#FAF9F5] border border-[#D8E2D5] rounded-xl px-3 py-2 text-xs text-[#14331B] font-medium focus:outline-none focus:border-[#2F855A]"
                   />
                 </div>
               </div>
@@ -229,19 +230,19 @@ export default function StorageAdvisor() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full mt-2 flex items-center justify-center gap-2 py-3 rounded-xl bg-gradient-to-r from-[#84CC16] to-[#65A30D] text-black font-semibold text-xs tracking-wide shadow-[0_0_20px_rgba(132,204,22,0.3)] hover:opacity-95 transition cursor-pointer"
+                className="w-full mt-2 flex items-center justify-center gap-2 py-3 rounded-xl bg-[#1B4332] hover:bg-[#14331B] text-white font-semibold text-xs tracking-wide shadow-sm transition cursor-pointer disabled:opacity-60"
               >
                 {loading ? <RefreshCw size={14} className="animate-spin" /> : <Warehouse size={14} />}
                 <span>Analyze Spoilage & Profit</span>
               </button>
             </form>
-          </SpotlightCard>
+          </div>
         </div>
 
         {/* Results Panel */}
         <div className="lg:col-span-7 space-y-5">
           {error && (
-            <div className="p-4 rounded-xl bg-red-900/30 border border-red-500/30 text-xs text-red-200">
+            <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 font-medium">
               {error}
             </div>
           )}
@@ -249,7 +250,7 @@ export default function StorageAdvisor() {
           {result && (
             <>
               {/* Decision Banner */}
-              <SpotlightCard className="p-6 bg-gradient-to-br from-[#122210] to-[#0A1409] border border-[#84CC16]/30 rounded-2xl">
+              <div className="p-6 bg-gradient-to-br from-[#14331B] to-[#1E4D2B] text-white border border-[#24553F] rounded-2xl shadow-sm">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
                     <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border ${riskBadgeStyle}`}>
@@ -257,31 +258,31 @@ export default function StorageAdvisor() {
                       Spoilage Risk: {result.spoilage_risk_score}/100 ({result.spoilage_risk_level})
                     </span>
                     <h2 className="text-2xl font-serif font-bold text-white mt-2.5">
-                      <ShinyText text={result.decision_title} speed={3.2} />
+                      {result.decision_title}
                     </h2>
-                    <p className="text-xs text-white/70 mt-1 leading-relaxed">
+                    <p className="text-xs text-[#D8F3DC] mt-1 leading-relaxed">
                       {result.decision_reason}
                     </p>
                   </div>
 
-                  <div className="sm:border-l sm:border-white/10 sm:pl-5 shrink-0 text-left sm:text-right">
-                    <div className="text-[11px] text-white/50 uppercase font-semibold">Safe Storage Window</div>
+                  <div className="sm:border-l sm:border-white/15 sm:pl-5 shrink-0 text-left sm:text-right">
+                    <div className="text-[11px] text-[#D8F3DC]/80 uppercase font-semibold">Safe Storage Window</div>
                     <div className="text-3xl font-mono font-bold text-[#BEF264] mt-0.5">
-                      {result.safe_storage_days} <span className="text-xs font-sans text-white/60">days</span>
+                      {result.safe_storage_days} <span className="text-xs font-sans text-white/80">days</span>
                     </div>
-                    <div className="text-[11px] text-white/50 mt-0.5">{result.moisture_status}</div>
+                    <div className="text-[11px] text-[#D8F3DC] mt-0.5">{result.moisture_status}</div>
                   </div>
                 </div>
-              </SpotlightCard>
+              </div>
 
               {/* Sell Now vs Hold Comparison */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="p-4 rounded-xl bg-[#111A10] border border-white/10">
-                  <div className="text-[11px] text-white/50 uppercase font-semibold">Option 1: Sell Today</div>
-                  <div className="text-xl font-mono font-bold text-white mt-1">
+                <div className="p-4 rounded-xl bg-white border border-[#E2E8DF] shadow-xs">
+                  <div className="text-[11px] text-[#5A6F5E] uppercase font-semibold">Option 1: Sell Today</div>
+                  <div className="text-xl font-mono font-bold text-[#14331B] mt-1">
                     ₹{result.sell_now_revenue_inr.toLocaleString()}
                   </div>
-                  <div className="text-[11px] text-white/50 mt-1">Zero storage rent or weight shrinkage</div>
+                  <div className="text-[11px] text-[#5A6F5E] mt-1">Zero storage rent or weight shrinkage</div>
                 </div>
 
                 {result.scenarios.map((sc) => {
@@ -289,25 +290,25 @@ export default function StorageAdvisor() {
                   return (
                     <div
                       key={sc.days}
-                      className={`p-4 rounded-xl border ${
+                      className={`p-4 rounded-xl border shadow-xs ${
                         sc.feasible
-                          ? 'bg-[#131F11] border-[#84CC16]/30'
-                          : 'bg-red-950/20 border-red-500/20 opacity-80'
+                          ? 'bg-[#F3F8F1] border-[#B7DFC3]'
+                          : 'bg-red-50 border-red-200'
                       }`}
                     >
                       <div className="flex items-center justify-between text-[11px] font-semibold">
-                        <span className="text-white/60 uppercase">Hold {sc.days} Days</span>
-                        <span className={sc.feasible ? 'text-[#84CC16]' : 'text-red-400'}>
+                        <span className="text-[#4A5D50] uppercase">Hold {sc.days} Days</span>
+                        <span className={sc.feasible ? 'text-[#2F855A]' : 'text-red-600'}>
                           {sc.feasible ? 'Safe' : 'Risky'}
                         </span>
                       </div>
-                      <div className="text-xl font-mono font-bold text-white mt-1">
+                      <div className="text-xl font-mono font-bold text-[#14331B] mt-1">
                         ₹{sc.net_revenue_inr.toLocaleString()}
                       </div>
-                      <div className={`text-[11px] font-mono font-semibold mt-1 ${positive ? 'text-[#BEF264]' : 'text-red-400'}`}>
+                      <div className={`text-[11px] font-mono font-semibold mt-1 ${positive ? 'text-[#1B4332]' : 'text-red-600'}`}>
                         {positive ? '+' : ''}₹{sc.net_gain_vs_sell_now_inr.toLocaleString()} net vs today
                       </div>
-                      <div className="text-[10px] text-white/40 mt-1">
+                      <div className="text-[10px] text-[#5A6F5E] mt-1">
                         Rent: ₹{sc.storage_cost_inr.toLocaleString()} • {sc.effective_quintals} qtl left
                       </div>
                     </div>
@@ -317,35 +318,35 @@ export default function StorageAdvisor() {
 
               {/* Threats & Preservation Protocol */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <SpotlightCard className="p-5 bg-[#0E170D] border border-white/10 rounded-2xl">
-                  <h3 className="text-xs font-semibold uppercase tracking-wider text-amber-400 flex items-center gap-1.5 mb-3">
+                <div className="p-5 bg-white border border-[#E2E8DF] rounded-2xl shadow-xs">
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-amber-700 flex items-center gap-1.5 mb-3">
                     <AlertTriangle size={14} />
                     <span>Primary Spoilage Threats</span>
                   </h3>
-                  <ul className="space-y-2 text-xs text-white/75">
+                  <ul className="space-y-2 text-xs text-[#2D3E32]">
                     {result.threats.map((t, idx) => (
                       <li key={idx} className="flex items-start gap-2">
-                        <span className="text-amber-400 mt-0.5">•</span>
+                        <span className="text-amber-600 mt-0.5 font-bold">•</span>
                         <span>{t}</span>
                       </li>
                     ))}
                   </ul>
-                </SpotlightCard>
+                </div>
 
-                <SpotlightCard className="p-5 bg-[#0E170D] border border-white/10 rounded-2xl">
-                  <h3 className="text-xs font-semibold uppercase tracking-wider text-[#BEF264] flex items-center gap-1.5 mb-3">
-                    <CheckCircle2 size={14} />
+                <div className="p-5 bg-white border border-[#E2E8DF] rounded-2xl shadow-xs">
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-[#1B4332] flex items-center gap-1.5 mb-3">
+                    <CheckCircle2 size={14} className="text-[#2F855A]" />
                     <span>ICAR Preservation Protocol</span>
                   </h3>
-                  <ul className="space-y-2 text-xs text-white/75">
+                  <ul className="space-y-2 text-xs text-[#2D3E32]">
                     {result.protocol.map((p, idx) => (
                       <li key={idx} className="flex items-start gap-2">
-                        <span className="text-[#84CC16] mt-0.5">✓</span>
+                        <span className="text-[#2F855A] mt-0.5 font-bold">✓</span>
                         <span>{p}</span>
                       </li>
                     ))}
                   </ul>
-                </SpotlightCard>
+                </div>
               </div>
             </>
           )}

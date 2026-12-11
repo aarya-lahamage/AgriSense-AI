@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Leaf, Award, TreePine, Fuel, Sparkles, CheckCircle2, ArrowUpRight, RefreshCw } from 'lucide-react';
-import SpotlightCard from '../components/SpotlightCard';
+import { Leaf, Award, TreePine, Fuel, Sparkles, CheckCircle2, ArrowUpRight } from 'lucide-react';
 import ShinyText from '../components/ShinyText';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000';
@@ -17,11 +16,9 @@ export default function CarbonCredits() {
     current_soc_pct: '0.45',
   });
 
-  const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
 
   const calculate = async () => {
-    setLoading(true);
     try {
       const res = await fetch(`${API_BASE}/carbon/calculate`, {
         method: 'POST',
@@ -42,8 +39,6 @@ export default function CarbonCredits() {
       }
     } catch (err) {
       console.error('Carbon calculation error:', err);
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -64,17 +59,17 @@ export default function CarbonCredits() {
   ];
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-12">
-      {/* Header */}
-      <div className="border-b border-white/10 pb-5">
-        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#84CC16]">
-          <Leaf size={15} />
-          <span>Regenerative Agriculture & Climate Finance</span>
+    <div className="space-y-6 max-w-6xl mx-auto pb-12">
+      {/* Header Banner */}
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#14331B] via-[#1B4332] to-[#24553F] text-white p-6 sm:p-7 shadow-md border border-[#E2EAE0]">
+        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-[#84CC16]/20 text-[#BEF264] border border-[#84CC16]/30 mb-2">
+          <Leaf size={13} />
+          <ShinyText text="Regenerative Agriculture & Climate Finance" speed={4} className="text-[11px] font-semibold" />
         </div>
-        <h1 className="text-2xl sm:text-3xl font-serif font-bold text-white mt-1">
+        <h1 className="text-2xl sm:text-3xl font-serif font-bold text-white">
           Agri-Carbon Credit & Soil Sustainability Studio
         </h1>
-        <p className="text-xs sm:text-sm text-white/60 mt-1 max-w-3xl">
+        <p className="text-xs sm:text-sm text-[#D8F3DC] mt-1 max-w-3xl">
           Quantify annual greenhouse gas sequestration (tCO₂e), project 5-year Soil Organic Carbon (SOC) recovery, and estimate extra farm income from India's voluntary carbon market.
         </p>
       </div>
@@ -82,36 +77,36 @@ export default function CarbonCredits() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Controls */}
         <div className="lg:col-span-5 space-y-4">
-          <SpotlightCard className="p-5 sm:p-6 bg-[#0E170D]/90 border border-white/10 rounded-2xl space-y-4">
-            <h2 className="text-base font-semibold text-white flex items-center gap-2">
-              <TreePine size={18} className="text-[#84CC16]" />
+          <div className="p-5 sm:p-6 bg-white border border-[#E2E8DF] rounded-2xl shadow-xs space-y-4">
+            <h2 className="text-base font-semibold text-[#14331B] flex items-center gap-2">
+              <TreePine size={18} className="text-[#2F855A]" />
               <span>Farm Practices & Land Profile</span>
             </h2>
 
             <div className="grid grid-cols-3 gap-3">
               <div>
-                <label className="block text-[11px] text-white/60 mb-1">Area (Acres)</label>
+                <label className="block text-[11px] font-semibold text-[#3B4E40] mb-1">Area (Acres)</label>
                 <input
                   type="number"
                   step="0.5"
                   min="0.5"
                   value={form.area_acres}
                   onChange={(e) => setForm({ ...form, area_acres: e.target.value })}
-                  className="w-full bg-[#142312] border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#84CC16]/60"
+                  className="w-full bg-[#FAF9F5] border border-[#D8E2D5] rounded-xl px-3 py-2 text-xs text-[#14331B] font-medium focus:outline-none focus:border-[#2F855A]"
                 />
               </div>
               <div>
-                <label className="block text-[11px] text-white/60 mb-1">Bund Trees</label>
+                <label className="block text-[11px] font-semibold text-[#3B4E40] mb-1">Bund Trees</label>
                 <input
                   type="number"
                   min="0"
                   value={form.boundary_trees}
                   onChange={(e) => setForm({ ...form, boundary_trees: e.target.value })}
-                  className="w-full bg-[#142312] border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#84CC16]/60"
+                  className="w-full bg-[#FAF9F5] border border-[#D8E2D5] rounded-xl px-3 py-2 text-xs text-[#14331B] font-medium focus:outline-none focus:border-[#2F855A]"
                 />
               </div>
               <div>
-                <label className="block text-[11px] text-white/60 mb-1">Base SOC (%)</label>
+                <label className="block text-[11px] font-semibold text-[#3B4E40] mb-1">Base SOC (%)</label>
                 <input
                   type="number"
                   step="0.05"
@@ -119,13 +114,13 @@ export default function CarbonCredits() {
                   max="1.5"
                   value={form.current_soc_pct}
                   onChange={(e) => setForm({ ...form, current_soc_pct: e.target.value })}
-                  className="w-full bg-[#142312] border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#84CC16]/60"
+                  className="w-full bg-[#FAF9F5] border border-[#D8E2D5] rounded-xl px-3 py-2 text-xs text-[#14331B] font-medium focus:outline-none focus:border-[#2F855A]"
                 />
               </div>
             </div>
 
             <div className="space-y-2.5 pt-2">
-              <div className="text-xs font-medium text-white/70">Active Climate-Smart Practices</div>
+              <div className="text-xs font-semibold text-[#3B4E40]">Active Climate-Smart Practices</div>
               {practiceToggles.map((item) => {
                 const active = form[item.key];
                 return (
@@ -135,17 +130,17 @@ export default function CarbonCredits() {
                     onClick={() => toggleField(item.key)}
                     className={`w-full text-left p-3 rounded-xl border transition flex items-center justify-between gap-3 cursor-pointer ${
                       active
-                        ? 'bg-[#172814] border-[#84CC16]/40 text-white'
-                        : 'bg-white/5 border-white/5 text-white/60 hover:bg-white/10'
+                        ? 'bg-[#EBF4E7] border-[#2F855A]/40 text-[#14331B]'
+                        : 'bg-[#FAF9F5] border-[#E2E8DF] text-[#4A5D50] hover:bg-[#F2F6F0]'
                     }`}
                   >
                     <div>
-                      <div className="text-xs font-semibold">{item.label}</div>
-                      <div className="text-[11px] text-white/50">{item.sub}</div>
+                      <div className="text-xs font-semibold text-[#14331B]">{item.label}</div>
+                      <div className="text-[11px] text-[#5A6F5E]">{item.sub}</div>
                     </div>
                     <div
                       className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 border ${
-                        active ? 'bg-[#84CC16] border-[#84CC16] text-black' : 'border-white/20'
+                        active ? 'bg-[#1B4332] border-[#1B4332] text-white' : 'border-[#CBD5C7] bg-white'
                       }`}
                     >
                       {active && <CheckCircle2 size={14} />}
@@ -154,7 +149,7 @@ export default function CarbonCredits() {
                 );
               })}
             </div>
-          </SpotlightCard>
+          </div>
         </div>
 
         {/* Output Dashboard */}
@@ -162,7 +157,7 @@ export default function CarbonCredits() {
           {result && (
             <>
               {/* Hero Credit Banner */}
-              <SpotlightCard className="p-6 bg-gradient-to-br from-[#122210] to-[#0A1409] border border-[#84CC16]/30 rounded-2xl">
+              <div className="p-6 bg-gradient-to-br from-[#14331B] to-[#1E4D2B] text-white border border-[#24553F] rounded-2xl shadow-sm">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
                     <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-[#BEF264]">
@@ -170,9 +165,9 @@ export default function CarbonCredits() {
                       <span>{result.tier} • Grade {result.grade}</span>
                     </div>
                     <div className="text-3xl sm:text-4xl font-serif font-bold text-white mt-2">
-                      <ShinyText text={`${result.total_tco2e_yr} tCO₂e / year`} speed={3.2} />
+                      {result.total_tco2e_yr} tCO₂e / year
                     </div>
-                    <p className="text-xs text-white/70 mt-1">
+                    <p className="text-xs text-[#D8F3DC] mt-1">
                       Estimated Carbon Credit Revenue:{' '}
                       <span className="text-[#BEF264] font-mono font-bold">
                         ₹{result.estimated_value_min_inr.toLocaleString()} – ₹{result.estimated_value_max_inr.toLocaleString()} / yr
@@ -180,32 +175,32 @@ export default function CarbonCredits() {
                     </p>
                   </div>
 
-                  <div className="sm:border-l sm:border-white/10 sm:pl-6 shrink-0 text-left sm:text-right">
-                    <div className="text-[11px] text-white/50 uppercase font-semibold">Sustainability Score</div>
+                  <div className="sm:border-l sm:border-white/15 sm:pl-6 shrink-0 text-left sm:text-right">
+                    <div className="text-[11px] text-[#D8F3DC]/80 uppercase font-semibold">Sustainability Score</div>
                     <div className="text-3xl font-mono font-bold text-[#BEF264] mt-0.5">
-                      {result.sustainability_score} <span className="text-xs text-white/50">/ 100</span>
+                      {result.sustainability_score} <span className="text-xs text-white/70">/ 100</span>
                     </div>
-                    <div className="text-[11px] text-white/50 mt-0.5 flex items-center sm:justify-end gap-1">
-                      <Fuel size={11} className="text-amber-400" />
+                    <div className="text-[11px] text-[#D8F3DC] mt-0.5 flex items-center sm:justify-end gap-1">
+                      <Fuel size={11} className="text-amber-300" />
                       {result.diesel_saved_litres_yr} L diesel saved/yr
                     </div>
                   </div>
                 </div>
 
-                <div className="mt-4 pt-4 border-t border-white/10 text-xs text-white/80 flex items-start gap-2">
-                  <ArrowUpRight size={15} className="text-[#84CC16] shrink-0 mt-0.5" />
+                <div className="mt-4 pt-4 border-t border-white/15 text-xs text-[#D8F3DC] flex items-start gap-2">
+                  <ArrowUpRight size={15} className="text-[#BEF264] shrink-0 mt-0.5" />
                   <span>{result.next_recommendation}</span>
                 </div>
-              </SpotlightCard>
+              </div>
 
               {/* 5-Year SOC Trajectory */}
-              <SpotlightCard className="p-5 bg-[#0E170D]/90 border border-white/10 rounded-2xl">
+              <div className="p-5 bg-white border border-[#E2E8DF] rounded-2xl shadow-xs">
                 <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-xs font-semibold uppercase tracking-wider text-white flex items-center gap-2">
-                    <Award size={14} className="text-[#84CC16]" />
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-[#14331B] flex items-center gap-2">
+                    <Award size={14} className="text-[#2F855A]" />
                     <span>5-Year Soil Organic Carbon (SOC %) Trajectory</span>
                   </h3>
-                  <span className="text-[11px] text-white/40">Target Healthy Soil: &gt;0.75%</span>
+                  <span className="text-[11px] text-[#5A6F5E] font-medium">Target Healthy Soil: &gt;0.75%</span>
                 </div>
 
                 <div className="grid grid-cols-6 gap-2 items-end h-28 pt-2">
@@ -213,47 +208,47 @@ export default function CarbonCredits() {
                     const heightPct = Math.min(100, Math.max(20, Math.round((pt.soc_pct / 1.2) * 100)));
                     return (
                       <div key={idx} className="flex flex-col items-center justify-end h-full gap-1.5">
-                        <span className="text-[11px] font-mono font-bold text-[#BEF264]">{pt.soc_pct}%</span>
-                        <div className="w-full max-w-[44px] bg-white/5 rounded-t-lg overflow-hidden h-16 flex items-end">
+                        <span className="text-[11px] font-mono font-bold text-[#1B4332]">{pt.soc_pct}%</span>
+                        <div className="w-full max-w-[44px] bg-[#EEF2EC] rounded-t-lg overflow-hidden h-16 flex items-end">
                           <div
-                            className="w-full bg-gradient-to-t from-[#65A30D] to-[#BEF264] rounded-t-lg transition-all duration-300"
+                            className="w-full bg-gradient-to-t from-[#1B4332] to-[#52B788] rounded-t-lg transition-all duration-300"
                             style={{ height: `${heightPct}%` }}
                           />
                         </div>
-                        <span className="text-[10px] text-white/50">{pt.year}</span>
+                        <span className="text-[10px] text-[#5A6F5E] font-medium">{pt.year}</span>
                       </div>
                     );
                   })}
                 </div>
-              </SpotlightCard>
+              </div>
 
               {/* Practice Breakdown */}
-              <SpotlightCard className="p-5 bg-[#0E170D]/90 border border-white/10 rounded-2xl">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-white mb-3">
+              <div className="p-5 bg-white border border-[#E2E8DF] rounded-2xl shadow-xs">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-[#14331B] mb-3">
                   Carbon Sequestration Breakdown
                 </h3>
                 <div className="space-y-2.5">
                   {result.breakdown.map((item) => (
                     <div
                       key={item.key}
-                      className="p-3 rounded-xl bg-white/5 border border-white/5 flex items-center justify-between gap-3"
+                      className="p-3 rounded-xl bg-[#FAF9F5] border border-[#E2E8DF] flex items-center justify-between gap-3"
                     >
                       <div>
-                        <div className="text-xs font-semibold text-white">{item.practice}</div>
-                        <div className="text-[11px] text-white/50">{item.detail}</div>
+                        <div className="text-xs font-semibold text-[#14331B]">{item.practice}</div>
+                        <div className="text-[11px] text-[#5A6F5E]">{item.detail}</div>
                       </div>
                       <div className="text-right shrink-0">
-                        <div className={`text-xs font-mono font-bold ${item.enabled ? 'text-[#BEF264]' : 'text-white/30'}`}>
+                        <div className={`text-xs font-mono font-bold ${item.enabled ? 'text-[#1B4332]' : 'text-[#8B9B8E]'}`}>
                           {item.tco2e_yr} tCO₂e
                         </div>
                         {!item.enabled && (
-                          <div className="text-[10px] text-amber-400/80">Potential: +{item.potential_tco2e_yr}</div>
+                          <div className="text-[10px] text-amber-700 font-medium">Potential: +{item.potential_tco2e_yr}</div>
                         )}
                       </div>
                     </div>
                   ))}
                 </div>
-              </SpotlightCard>
+              </div>
             </>
           )}
         </div>
