@@ -3,6 +3,16 @@ import { Database, Search, Download, ChevronLeft, ChevronRight, RefreshCw, HardD
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000';
 
+function getAdminHeaders() {
+  try {
+    const token = sessionStorage.getItem('agrisense_admin_token');
+    if (token) return { Authorization: `Bearer ${token}` };
+  } catch {
+    // ignore storage errors
+  }
+  return {};
+}
+
 const TABLES = [
   { key: 'users', label: 'Registered Users' },
   { key: 'predictions', label: 'Crop / Farm Predictions' },
@@ -25,7 +35,10 @@ export default function AdminDbViewer({ authorizedDistricts = [] }) {
 
   const loadOverview = useCallback(async () => {
     try {
-      const res = await fetch(`${API_BASE}/admin/db/overview`, { credentials: 'include' });
+      const res = await fetch(`${API_BASE}/admin/db/overview`, {
+        credentials: 'include',
+        headers: getAdminHeaders(),
+      });
       if (res.ok) setOverview(await res.json());
     } catch {
       // handled on records fetch
@@ -47,6 +60,7 @@ export default function AdminDbViewer({ authorizedDistricts = [] }) {
 
       const res = await fetch(`${API_BASE}/admin/db/records?${params.toString()}`, {
         credentials: 'include',
+        headers: getAdminHeaders(),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.detail || 'Failed to load database records');

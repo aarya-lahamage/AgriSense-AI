@@ -19,6 +19,7 @@ import mandi_service
 class TestAdminDbViewerAndRbac(unittest.TestCase):
     def setUp(self):
         self._orig_db = auth_service.DB_PATH
+        self._orig_db_url = os.environ.pop("DATABASE_URL", None)
         self._tmp = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
         self._tmp.close()
         auth_service.DB_PATH = self._tmp.name
@@ -65,6 +66,8 @@ class TestAdminDbViewerAndRbac(unittest.TestCase):
 
     def tearDown(self):
         auth_service.DB_PATH = self._orig_db
+        if self._orig_db_url is not None:
+            os.environ["DATABASE_URL"] = self._orig_db_url
         try:
             os.unlink(self._tmp.name)
         except OSError:

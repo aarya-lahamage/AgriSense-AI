@@ -34,6 +34,13 @@ export default function AdminLogin() {
       if (!res.ok) {
         throw new Error(data.detail || 'Admin login failed');
       }
+      if (data.token) {
+        try {
+          sessionStorage.setItem('agrisense_admin_token', data.token);
+        } catch {
+          // ignore storage errors
+        }
+      }
       login(data.user);
       navigate('/admin/mandi', { replace: true });
     } catch (err) {

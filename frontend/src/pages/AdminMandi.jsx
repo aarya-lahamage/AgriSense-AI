@@ -19,6 +19,18 @@ import AdminDbViewer from '../components/AdminDbViewer';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000';
 
+function getAdminHeaders(extra = {}) {
+  try {
+    const token = sessionStorage.getItem('agrisense_admin_token');
+    if (token) {
+      return { ...extra, Authorization: `Bearer ${token}` };
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return extra;
+}
+
 const ALL_MAHARASHTRA_DISTRICTS = [
   'Pune', 'Nashik', 'Ahilyanagar', 'Satara', 'Sangli', 'Kolhapur', 'Solapur',
   'Chhatrapati Sambhajinagar', 'Jalna', 'Beed', 'Latur', 'Dharashiv', 'Nanded',
@@ -97,8 +109,8 @@ export default function AdminMandi() {
         ? `${API_BASE}/admin/mandi-rates?district=${encodeURIComponent(districtFilter)}`
         : `${API_BASE}/admin/mandi-rates`;
       const [ratesRes, auditRes] = await Promise.all([
-        fetch(ratesUrl, { credentials: 'include' }),
-        fetch(`${API_BASE}/admin/mandi-audit`, { credentials: 'include' }),
+        fetch(ratesUrl, { credentials: 'include', headers: getAdminHeaders() }),
+        fetch(`${API_BASE}/admin/mandi-audit`, { credentials: 'include', headers: getAdminHeaders() }),
       ]);
       if (!ratesRes.ok) {
         const err = await ratesRes.json().catch(() => ({}));
@@ -147,7 +159,7 @@ export default function AdminMandi() {
 
       const res = await fetch(url, {
         method,
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAdminHeaders({ 'Content-Type': 'application/json' }),
         credentials: 'include',
         body: JSON.stringify(payload),
       });
@@ -195,6 +207,7 @@ export default function AdminMandi() {
       const res = await fetch(`${API_BASE}/admin/mandi-rates/${id}`, {
         method: 'DELETE',
         credentials: 'include',
+        headers: getAdminHeaders(),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.detail || 'Failed to delete record');
@@ -206,6 +219,11 @@ export default function AdminMandi() {
   };
 
   const handleAdminLogout = async () => {
+    try {
+      sessionStorage.removeItem('agrisense_admin_token');
+    } catch {
+      // ignore storage errors
+    }
     await logout();
     navigate('/admin/login', { replace: true });
   };

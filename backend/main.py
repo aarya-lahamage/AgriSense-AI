@@ -84,16 +84,17 @@ MAHARASHTRA_BOUNDS = {
 # --- Auth helpers (HttpOnly session cookie + optional Bearer fallback) ---
 
 SESSION_COOKIE_NAME = "agrisense_session"
+ADMIN_SESSION_COOKIE_NAME = "agrisense_admin_session"
 
 
-def _set_session_cookie(response: Response, request: Request, token: str):
+def _set_session_cookie(response: Response, request: Request, token: str, cookie_name: str = SESSION_COOKIE_NAME):
     is_https = (
         request.url.scheme == "https"
         or request.headers.get("x-forwarded-proto") == "https"
         or os.getenv("COOKIE_SECURE", "").lower() == "true"
     )
     response.set_cookie(
-        key=SESSION_COOKIE_NAME,
+        key=cookie_name,
         value=token,
         httponly=True,
         secure=is_https,
@@ -103,14 +104,14 @@ def _set_session_cookie(response: Response, request: Request, token: str):
     )
 
 
-def _clear_session_cookie(response: Response, request: Request):
+def _clear_session_cookie(response: Response, request: Request, cookie_name: str = SESSION_COOKIE_NAME):
     is_https = (
         request.url.scheme == "https"
         or request.headers.get("x-forwarded-proto") == "https"
         or os.getenv("COOKIE_SECURE", "").lower() == "true"
     )
     response.delete_cookie(
-        key=SESSION_COOKIE_NAME,
+        key=cookie_name,
         httponly=True,
         secure=is_https,
         samesite="none" if is_https else "lax",
@@ -118,7 +119,13 @@ def _clear_session_cookie(response: Response, request: Request):
     )
 
 
-def _extract_token(request: Request, authorization: str | None) -> str | None:
+def _extract_token(request: Request, authorization: str | None, prefer_admin: bool = False) -> str | None:
+    if prefer_admin:
+        if authorization and authorization.startswith("Bearer "):
+            return authorization.replace("Bearer ", "", 1)
+        admin_cookie = request.cookies.get(ADMIN_SESSION_COOKIE_NAME)
+        if admin_cookie:
+            return admin_cookie
     cookie_token = request.cookies.get(SESSION_COOKIE_NAME)
     if cookie_token:
         return cookie_token
@@ -153,7 +160,17 @@ def get_current_user_optional(request: Request, authorization: str = Header(None
     return auth_service.get_user_by_id(payload["user_id"])
 
 
-def require_admin(current_user: dict = Depends(get_current_user)):
+def require_admin(request: Request, authorization: str = Header(None)):
+    token = _extract_token(request, authorization, prefer_admin=True)
+    if not token:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    try:
+        payload = auth_service.decode_token(token)
+    except ValueError as e:
+        raise HTTPException(status_code=401, detail=str(e))
+    current_user = auth_service.get_user_by_id(payload["user_id"])
+    if not current_user:
+        raise HTTPException(status_code=401, detail="User not found")
     if current_user.get("role") != "admin":
         raise HTTPException(status_code=403, detail="Admin access required")
     return current_user
@@ -882,7 +899,8 @@ def login(data: LoginInput, request: Request, response: Response):
 
 @app.post("/logout")
 def logout(request: Request, response: Response):
-    _clear_session_cookie(response, request)
+    _clear_session_cookie(response, request, SESSION_COOKIE_NAME)
+    _clear_session_cookie(response, request, ADMIN_SESSION_COOKIE_NAME)
     return {"message": "Logged out successfully"}
 
 
@@ -1257,8 +1275,8 @@ def admin_login(data: LoginInput, request: Request, response: Response):
     if user.get("role") != "admin":
         raise HTTPException(status_code=403, detail="Admin account required for this portal")
     token = auth_service.create_token(user["id"], user["email"], user["role"])
-    _set_session_cookie(response, request, token)
-    return {"user": user}
+    _set_session_cookie(response, request, token, ADMIN_SESSION_COOKIE_NAME)
+    return {"user": user, "token": token}
 
 
 @app.get("/admin/mandi-rates")
