@@ -69,31 +69,53 @@ def _preprocess_image(img: Image.Image) -> Image.Image:
     if max(w, h) < 1800:
         scale = 1800 / max(w, h)
         img = img.resize((int(w * scale), int(h * scale)), Image.LANCZOS)
+    elif max(w, h) > 2200:
+        scale = 2200 / max(w, h)
+        img = img.resize((int(w * scale), int(h * scale)), Image.LANCZOS)
 
     return img
 
 
 # ── Cloud Vision OCR via Gemini (High Precision & Universal) ──────
 
+def _parse_vision_json(part_text: str) -> dict:
+    """Parse JSON from Gemini response, handling markdown fences or surrounding prose."""
+    cleaned = part_text.strip()
+    if cleaned.startswith("```"):
+        cleaned = re.sub(r"^```(?:json)?\s*", "", cleaned)
+        cleaned = re.sub(r"\s*```$", "", cleaned)
+    try:
+        return json.loads(cleaned)
+    except json.JSONDecodeError:
+        match = re.search(r"\{.*\}", cleaned, re.DOTALL)
+        if match:
+            return json.loads(match.group(0))
+        raise
+
+
 def _run_gemini_vision_ocr(img: Image.Image) -> dict:
     """
     Use Gemini Vision API to accurately extract soil parameters directly from image.
-    Requires GEMINI_API_KEY (already configured in production).
+    Requires GEMINI_API_KEY in environment variables.
     """
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
     if not api_key:
         raise RuntimeError("GEMINI_API_KEY is not configured.")
 
-    model = os.getenv("GEMINI_MODEL", "gemini-flash-lite-latest").strip() or "gemini-flash-lite-latest"
+    configured_model = os.getenv("GEMINI_MODEL", "").strip()
+    candidate_models = []
+    for m in [configured_model, "gemini-2.5-flash", "gemini-2.0-flash", "gemini-flash-lite-latest"]:
+        if m and m not in candidate_models:
+            candidate_models.append(m)
 
     # Convert image to JPEG bytes
     buffered = io.BytesIO()
-    img.save(buffered, format="JPEG", quality=90)
+    img.save(buffered, format="JPEG", quality=88)
     img_b64 = base64.b64encode(buffered.getvalue()).decode("utf-8")
 
     prompt = (
         "You are an expert Indian Government Soil Health Card OCR parser. "
-        "Analyze this soil card document and extract the numerical test results for these 12 soil parameters:\n"
+        "Analyze this soil card document (English, Hindi, or Marathi) and extract the numerical test results for these 12 soil parameters:\n"
         "- pH\n"
         "- EC (Electrical Conductivity in dS/m)\n"
         "- OC (Organic Carbon in %)\n"
@@ -106,10 +128,8 @@ def _run_gemini_vision_ocr(img: Image.Image) -> dict:
         "- Fe (Available Iron in ppm)\n"
         "- Mn (Available Manganese in ppm)\n"
         "- Cu (Available Copper in ppm)\n\n"
-        "Return ONLY a valid JSON object with keys: \"raw_text\" (a full textual transcription of the card's table/text) "
-        "and a dictionary \"extracted\" containing key-value pairs where key is one of pH, EC, OC, N, P, K, S, Zn, B, Fe, Mn, Cu "
-        "and value is a float number (or null if not found on the card). "
-        "Do NOT return markdown fences like ```json, return only the raw JSON."
+        "Return ONLY a valid JSON object with keys: \"raw_text\" (concise transcription of the soil test table) "
+        "and \"extracted\" (object with keys pH, EC, OC, N, P, K, S, Zn, B, Fe, Mn, Cu mapped to float numbers or null)."
     )
 
     payload = {
@@ -128,35 +148,47 @@ def _run_gemini_vision_ocr(img: Image.Image) -> dict:
         ],
         "generationConfig": {
             "temperature": 0.1,
-            "maxOutputTokens": 1024
+            "maxOutputTokens": 2048,
+            "responseMimeType": "application/json",
         }
     }
 
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-    res = requests.post(url, params={"key": api_key}, json=payload, timeout=30)
-    
-    if res.status_code != 200:
-        error_msg = res.text
+    last_error = "Vision API request failed."
+    for model in candidate_models:
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
         try:
-            error_msg = res.json().get("error", {}).get("message", error_msg)
-        except Exception:
-            pass
-        raise RuntimeError(f"Vision API request failed: {error_msg}")
+            res = requests.post(url, params={"key": api_key}, json=payload, timeout=30)
+        except requests.RequestException as req_err:
+            last_error = f"Network error calling Gemini Vision ({model}): {req_err}"
+            continue
 
-    data = res.json()
-    candidates = data.get("candidates", [])
-    if not candidates:
-        raise RuntimeError("No response from Vision OCR model.")
+        if res.status_code != 200:
+            error_msg = res.text
+            try:
+                error_msg = res.json().get("error", {}).get("message", error_msg)
+            except Exception:
+                pass
+            last_error = f"Gemini Vision ({model}) HTTP {res.status_code}: {error_msg}"
+            continue
 
-    part_text = candidates[0].get("content", {}).get("parts", [{}])[0].get("text", "").strip()
-    
-    # Strip markdown if present
-    if part_text.startswith("```"):
-        part_text = re.sub(r"^```(?:json)?\s*", "", part_text)
-        part_text = re.sub(r"\s*```$", "", part_text)
+        data = res.json()
+        candidates = data.get("candidates", [])
+        if not candidates:
+            last_error = f"Gemini Vision ({model}) returned no candidates."
+            continue
 
-    parsed = json.loads(part_text)
-    return parsed
+        part_text = candidates[0].get("content", {}).get("parts", [{}])[0].get("text", "").strip()
+        if not part_text:
+            last_error = f"Gemini Vision ({model}) returned empty text."
+            continue
+
+        try:
+            return _parse_vision_json(part_text)
+        except Exception as parse_err:
+            last_error = f"Gemini Vision ({model}) JSON parse error: {parse_err}"
+            continue
+
+    raise RuntimeError(last_error)
 
 
 # ── Windows Native Media OCR Execution ──────────────────────────
@@ -259,13 +291,16 @@ _PARAM_LABELS = {
 }
 
 
-def _clean_val(s: str) -> float | None:
-    if not s:
+def _clean_val(s) -> float | None:
+    if s is None or isinstance(s, bool):
         return None
-    s = s.replace(",", ".").strip()
+    if isinstance(s, (int, float)):
+        return float(s)
+    text = str(s).replace(",", ".").strip()
+    if not text:
+        return None
     try:
-        val = float(s)
-        return val
+        return float(text)
     except ValueError:
         return None
 
@@ -338,22 +373,40 @@ def ocr_soil_card(image_file) -> dict:
     Prioritizes Gemini Vision API (works on all cloud servers without Tesseract),
     and falls back to Windows Media OCR or Tesseract if local.
     """
-    img = Image.open(image_file)
+    try:
+        img = Image.open(image_file)
+    except Exception as img_err:
+        raise ValueError(f"Unsupported or corrupted image file: {img_err}")
+
     img = _preprocess_image(img)
 
     raw_text = ""
     extracted = {}
+    cloud_error = None
 
     # 1. Primary Cloud Engine: Gemini Vision
-    if os.getenv("GEMINI_API_KEY"):
+    api_key = os.getenv("GEMINI_API_KEY", "").strip()
+    if api_key:
         try:
             cloud_res = _run_gemini_vision_ocr(img)
             raw_text = cloud_res.get("raw_text", "")
-            extracted = {k: v for k, v in cloud_res.get("extracted", {}).items() if v is not None}
+            raw_extracted = cloud_res.get("extracted") or {}
+            for k, v in raw_extracted.items():
+                if v is not None:
+                    val = _clean_val(v)
+                    if val is not None:
+                        extracted[k] = val
+            # Fill any remaining parameters via regex if raw_text was returned
+            if raw_text:
+                regex_params = extract_soil_params(raw_text)
+                for k, v in regex_params.items():
+                    if k not in extracted and v is not None:
+                        extracted[k] = v
         except Exception as e:
+            cloud_error = str(e)
             print(f"[ocr_service] Cloud Vision attempt error: {e}")
 
-    # 2. Local fallback if Cloud Vision didn't complete
+    # 2. Local fallback if Cloud Vision didn't extract values
     if not extracted:
         if _WINRT_OCR_AVAILABLE:
             raw_text = _run_windows_media_ocr(img)
@@ -362,8 +415,12 @@ def ocr_soil_card(image_file) -> dict:
             raw_text = _run_tesseract(img)
             extracted = extract_soil_params(raw_text)
         elif not raw_text:
+            if not api_key:
+                raise RuntimeError(
+                    "OCR processing failed: GEMINI_API_KEY is not set on this server and local Tesseract/Windows OCR is unavailable."
+                )
             raise RuntimeError(
-                "OCR processing failed: Cloud Vision API key is missing and local Tesseract/Windows OCR is not available on this host."
+                f"OCR processing failed: Gemini Vision could not read this image ({cloud_error or 'no text detected'})."
             )
 
     # Build structured parameters list

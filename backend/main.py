@@ -27,6 +27,7 @@ import crop_compare_service
 import growth_tracker_service
 import farming_tips_service
 import storage_service
+import weather_service
 from soil_data import AGRO_CLIMATIC_ZONES, DISTRICT_TO_ZONE, DISTRICT_ALIASES, MAHARASHTRA_CITIES
 
 app = FastAPI(
@@ -365,23 +366,14 @@ def resolve_location(lat: float = None, lon: float = None, place: str = None, di
     zone_id, zone_data = _match_zone(district_name, place_name)
 
     try:
-        weather_url = (
-            f"https://api.open-meteo.com/v1/forecast"
-            f"?latitude={lat}&longitude={lon}"
-            f"&current=temperature_2m,relative_humidity_2m"
-            f"&timezone=auto"
-        )
-        weather_headers = {"User-Agent": "AgriSenseAI-OpenMeteo-Client/1.0"}
-        weather_res = requests.get(weather_url, headers=weather_headers, timeout=8)
-        weather_data = weather_res.json() if weather_res.status_code == 200 else {}
-        
-        current_w = weather_data.get("current") or {}
-        temperature = current_w.get("temperature_2m", 28.0)
-        humidity = current_w.get("relative_humidity_2m", 50.0)
+        weather_res = weather_service.fetch_live_weather(lat, lon)
+        current_w = weather_res.get("current") or {}
+        temperature = current_w.get("temperature_2m")
+        humidity = current_w.get("relative_humidity_2m")
         rainfall = _get_annual_rainfall(lat, lon)
     except Exception as exc:
         print(f"[resolve-location] Weather fetch warning: {exc}")
-        temperature, humidity, rainfall = 28.0, 50.0, 750.0
+        temperature, humidity, rainfall = None, None, None
 
     return {
         "place": place_name,
@@ -627,19 +619,10 @@ def weather_advisory(lat: float, lon: float, crop: str = "general"):
         raise HTTPException(status_code=400, detail="This app currently supports Maharashtra locations only")
 
     try:
-        url = (
-            f"https://api.open-meteo.com/v1/forecast"
-            f"?latitude={lat}&longitude={lon}"
-            f"&current=temperature_2m,relative_humidity_2m,wind_speed_10m,wind_gusts_10m,wind_direction_10m"
-            f"&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max,relative_humidity_2m_mean"
-            f"&wind_speed_unit=kmh&forecast_days=4&timezone=auto"
-        )
-        res = requests.get(url, headers={"User-Agent": "AgriSenseAI-OpenMeteo/1.0"}, timeout=10)
-        if res.status_code != 200:
-            raise HTTPException(status_code=503, detail="Live weather service is temporarily unavailable. Please try again.")
-        data = res.json()
-        current = data.get("current") or {}
-        daily = data.get("daily") or {}
+        weather_payload = weather_service.fetch_live_weather(lat, lon)
+        current = weather_payload.get("current") or {}
+        daily = weather_payload.get("daily") or {}
+        weather_source = weather_payload.get("source", "Live Weather API")
         if "temperature_2m" not in current:
             raise HTTPException(status_code=503, detail="Live weather data could not be retrieved right now. Please try again.")
 
@@ -721,7 +704,7 @@ def weather_advisory(lat: float, lon: float, crop: str = "general"):
             "best_spray_day": best_spray_day,
             "best_spray_score": best_day["spray_score"],
             "crop": CROP_PROFILES.get(crop, CROP_PROFILES["general"])["label"],
-            "source": "Open-Meteo Live Forecast API",
+            "source": weather_source,
         }
     except HTTPException:
         raise
@@ -998,6 +981,8 @@ async def ocr_soil_card(file: UploadFile = File(...)):
         import io
         result = ocr_service.ocr_soil_card(io.BytesIO(content))
         return result
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
     except RuntimeError as e:
         raise HTTPException(status_code=503, detail=str(e))
 
