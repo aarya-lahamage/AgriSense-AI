@@ -27,7 +27,6 @@ import crop_compare_service
 import growth_tracker_service
 import farming_tips_service
 import storage_service
-import carbon_service
 from soil_data import AGRO_CLIMATIC_ZONES, DISTRICT_TO_ZONE, DISTRICT_ALIASES, MAHARASHTRA_CITIES
 
 app = FastAPI(
@@ -1322,34 +1321,6 @@ def analyze_storage(data: StorageAnalysisInput):
         ambient_rh_pct=data.ambient_rh_pct,
         current_price_per_qtl=data.current_price_per_qtl,
         storage_type=data.storage_type,
-    )
-
-
-# ── Agri-Carbon Credit & Soil Sustainability Scorer ──────────────────────────
-
-class CarbonInput(BaseModel):
-    area_acres: float = 3.0
-    zero_tillage: bool = True
-    drip_irrigation: bool = True
-    no_stubble_burning: bool = True
-    organic_compost: bool = False
-    legume_rotation: bool = True
-    boundary_trees: int = 20
-    current_soc_pct: float = 0.45
-
-
-@app.post("/carbon/calculate")
-def calculate_carbon(data: CarbonInput):
-    """Quantifies tCO2e/yr sequestration, Carbon Credit INR value, and SOC trajectory."""
-    return carbon_service.calculate_carbon_credits(
-        area_acres=data.area_acres,
-        zero_tillage=data.zero_tillage,
-        drip_irrigation=data.drip_irrigation,
-        no_stubble_burning=data.no_stubble_burning,
-        organic_compost=data.organic_compost,
-        legume_rotation=data.legume_rotation,
-        boundary_trees=data.boundary_trees,
-        current_soc_pct=data.current_soc_pct,
     )
 
 

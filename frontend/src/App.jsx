@@ -29,8 +29,7 @@ import {
   Clock,
   FileText,
   ShieldCheck,
-  Warehouse,
-  Leaf
+  Warehouse
 } from 'lucide-react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { LocationProvider, useFarmLocation } from './context/LocationContext';
@@ -63,7 +62,6 @@ import AdminMandi from './pages/AdminMandi';
 import AdminLogin from './pages/AdminLogin';
 import NotFound from './pages/NotFound';
 import StorageAdvisor from './pages/StorageAdvisor';
-import CarbonCredits from './pages/CarbonCredits';
 
 function AdminRoute({ children }) {
   const { user, loading } = useAuth();
@@ -119,11 +117,10 @@ const navSections = [
     icon: FlaskConical,
     label: 'Soil & Nutrition',
     path: '/fertilizer-treatment',
-    routes: ['/fertilizer-treatment', '/soil-card-ocr', '/carbon-credits'],
+    routes: ['/fertilizer-treatment', '/soil-card-ocr'],
     tabs: [
       { icon: FlaskConical, label: 'Fertilizer', path: '/fertilizer-treatment' },
       { icon: FileText, label: 'Soil Health Card', path: '/soil-card-ocr' },
-      { icon: Leaf, label: 'Carbon Credits', path: '/carbon-credits' },
     ],
   },
   {
@@ -354,8 +351,6 @@ function TopHeaderNav() {
       navigate('/mandi-rates');
     } else if (query.includes('storage') || query.includes('godown') || query.includes('spoil') || query.includes('hold')) {
       navigate('/storage-advisor');
-    } else if (query.includes('carbon') || query.includes('credit') || query.includes('sustain') || query.includes('soc')) {
-      navigate('/carbon-credits');
     } else if (query.includes('soil') || query.includes('card') || query.includes('ocr')) {
       navigate('/soil-card-ocr');
     } else if (query.includes('budget') || query.includes('cost')) {
@@ -529,7 +524,6 @@ function ProtectedLayout() {
             <Route path="/government-schemes" element={<GovernmentSchemes />} />
             <Route path="/mandi-rates" element={<MandiRates />} />
             <Route path="/storage-advisor" element={<StorageAdvisor />} />
-            <Route path="/carbon-credits" element={<CarbonCredits />} />
             <Route path="/pest-radar" element={<PestRadar />} />
             <Route path="/crop-compare" element={<CropCompare />} />
             <Route path="/growth-tracker" element={<GrowthTracker />} />
